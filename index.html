@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>jonb.be · Music &amp; Quiz</title>
+<title>jonb.be · Music, Quiz &amp; Escape</title>
 <meta name="theme-color" content="#0d0b1f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,6 +19,7 @@
     --dt-pink:#ff3d9a; --dt-yel:#ffd23f; --dt-cyan:#22d3ee;
     --music:radial-gradient(120% 100% at 25% 15%,#ff62ad 0%,#ff3d9a 30%,#b3125f 62%,#3a0b45 100%);
     --quiz:radial-gradient(120% 100% at 70% 15%,#7a68ff 0%,#3b2fb8 45%,#17133a 100%);
+    --escape:radial-gradient(120% 100% at 60% 20%,#2ff3c0 0%,#0f9d86 34%,#0b4a52 68%,#06141a 100%);
     --home:radial-gradient(90% 90% at 50% 40%,#2a1650 0%,#0d0b1f 70%);
     --font:'Bricolage Grotesque','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
     --dt:'Unbounded','Bricolage Grotesque',system-ui,sans-serif;
@@ -62,7 +63,9 @@
   .mark{font-weight:800;font-size:clamp(1.6rem,2.6vw,2.6rem);letter-spacing:-.04em}
   .mark b{color:var(--pink)}
   .clock{color:var(--muted);font-weight:500;font-size:clamp(1.2rem,2vw,2rem);font-variant-numeric:tabular-nums}
-  main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.5fr 1fr .8fr;gap:2.4vw;padding:4vh 4vw 6vh}
+  main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.5fr 1fr .8fr;grid-template-rows:1fr 1fr;gap:2.4vh 2.4vw;padding:4vh 4vw 6vh}
+  .card.music{grid-row:1 / span 2}
+  .join{grid-column:3;grid-row:1 / span 2}
 
   /* ---------- kaarten ---------- */
   .card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:4vh 3vw;border-radius:3vw;
@@ -78,6 +81,11 @@
   .card.music:focus{box-shadow:0 0 0 .4vw rgba(255,61,154,.35),0 3vw 8vw -1vw rgba(255,61,154,.75)}
   .card.quiz{background:var(--quiz)}
   .card.quiz:focus{box-shadow:0 0 0 .4vw rgba(155,123,255,.35),0 3vw 8vw -1vw rgba(155,123,255,.75)}
+  .card.escape{background:var(--escape)}
+  .card.escape:focus{box-shadow:0 0 0 .4vw rgba(47,243,192,.35),0 3vw 8vw -1vw rgba(47,243,192,.7)}
+  .card.small{padding:2.6vh 2vw;border-radius:2.2vw}
+  .card.small .play{position:absolute;right:2vw;top:2.6vh;margin:0;font-size:clamp(.9rem,1.2vw,1.3rem)}
+  body.ready .card.escape{transition-delay:.2s,0s,0s,.2s}
 
   .game{display:flex;align-items:center;gap:.45em;font-weight:800;font-size:clamp(1rem,1.7vw,1.8rem);letter-spacing:-.02em;margin-bottom:.6vh}
   .game.dt{font-family:var(--dt);font-weight:900;font-size:clamp(.85rem,1.35vw,1.45rem)}
@@ -86,10 +94,12 @@
     background:radial-gradient(circle,var(--dt-yel) 0 17%,#111 18% 21%,transparent 22%),repeating-radial-gradient(circle,#151515 0 2px,#2a2a2a 2px 4px);
     box-shadow:0 0 0 2px rgba(255,255,255,.12);animation:spin 2.4s linear infinite}
   .game.gn .g{color:var(--amber)} .game.gn .n{color:var(--pink)}
+  .game.ts b{color:#b8fff0;font-weight:inherit}
   .game.gn .moon{display:inline-block;transform:rotate(-20deg)}
   .title{font-weight:800;letter-spacing:-.05em;line-height:.85}
   .music .title{font-family:var(--dt);font-weight:900;letter-spacing:-.06em;font-size:clamp(3.2rem,6.8vw,8rem);line-height:.95}
-  .quiz .title{font-size:clamp(3rem,6.6vw,7.4rem)}
+  .small .title{font-size:clamp(2.6rem,4.6vw,5.4rem)}
+  .small .desc{font-size:clamp(.9rem,1.15vw,1.25rem);margin-top:.8vh;max-width:24ch}
   .desc{font-size:clamp(1rem,1.4vw,1.5rem);font-weight:500;opacity:.92;margin-top:1.6vh;max-width:30ch;line-height:1.25}
   .play{display:inline-flex;align-items:center;gap:.6em;margin-top:3vh;align-self:flex-start;padding:.65em 1.4em;border-radius:999px;
     background:var(--text);color:var(--ink2);font-weight:800;font-size:clamp(1rem,1.6vw,1.6rem);transform:scale(.9);opacity:0;transition:.3s}
@@ -117,9 +127,9 @@
   /* quiz */
   .qmarks{position:absolute;inset:0;z-index:-1}
   .qmarks span{position:absolute;font-weight:800;color:rgba(255,248,236,.15);animation:float 4s ease-in-out infinite alternate}
-  .qmarks span:nth-child(1){font-size:22vw;right:-3vw;top:-7vh;transform:rotate(12deg);color:rgba(255,182,39,.5)}
-  .qmarks span:nth-child(2){font-size:7vw;left:2vw;top:4vh;animation-delay:-1s;color:rgba(76,201,240,.35)}
-  .qmarks span:nth-child(3){font-size:5vw;right:11vw;top:36vh;animation-delay:-2.5s;color:rgba(255,79,139,.5)}
+  .qmarks span:nth-child(1){font-size:13vw;right:-1vw;top:-6vh;transform:rotate(12deg);color:rgba(255,182,39,.5)}
+  .qmarks span:nth-child(2){font-size:4vw;left:2vw;top:2vh;animation-delay:-1s;color:rgba(76,201,240,.35)}
+  .qmarks span:nth-child(3){font-size:3.4vw;right:9vw;top:20vh;animation-delay:-2.5s;color:rgba(255,79,139,.5)}
   .quiz:focus .qmarks span:nth-child(1){animation:wobble .8s ease-in-out infinite alternate}
   @keyframes float{to{translate:0 -2vh}}
   @keyframes wobble{from{rotate:6deg}to{rotate:18deg}}
@@ -139,15 +149,25 @@
   .here i{font-style:normal;font-size:1.25em}
   .here em{font-style:normal;color:var(--muted);font-weight:500}
 
+  /* escape: de scheur */
+  .riftart{position:absolute;right:-18%;top:-45%;width:75%;aspect-ratio:1;border-radius:50%;z-index:-1;filter:blur(1.2vw);opacity:.9;
+    background:conic-gradient(from 0deg,transparent 0 8%,rgba(234,255,248,.75) 14%,transparent 24% 42%,rgba(255,79,139,.6) 50%,transparent 58% 74%,rgba(234,255,248,.6) 82%,transparent 92%);
+    animation:spin 9s linear infinite;animation-play-state:paused}
+  .escape:focus .riftart{animation-play-state:running}
+  .countdown{position:absolute;left:2vw;top:3vh;z-index:-1;font:800 clamp(1rem,1.6vw,1.8rem) ui-monospace,Menlo,Consolas,monospace;color:rgba(234,255,248,.85);letter-spacing:.06em}
+
   .hint{position:fixed;z-index:2;bottom:2.2vh;left:0;right:0;text-align:center;color:var(--muted);font-weight:500;font-size:clamp(.8rem,1.1vw,1.1rem)}
   .hint kbd{font:inherit;font-weight:700;color:var(--text);border:1px solid var(--line);border-radius:.4em;padding:.05em .45em;margin:0 .15em}
 
   /* telefoon: onder elkaar */
   @media (max-aspect-ratio:1/1){
     html,body{overflow:auto}
-    main{grid-template-columns:1fr;grid-template-rows:1.4fr 1fr;height:auto;min-height:86vh}
+    main{grid-template-columns:1fr;grid-template-rows:auto;height:auto;min-height:86vh}
+    .card.music{grid-row:auto}
+    .card.small .play{position:static;margin-top:2vh}
+    .small .title{font-size:15vw}.small .desc{font-size:1rem;max-width:30ch}
     .card{min-height:38vh;padding:4vh 6vw;border-radius:7vw}
-    .music .title{font-size:17vw}.quiz .title{font-size:16vw}
+    .music .title{font-size:17vw}
     .vinyl{width:78%}.eq{height:9vh}.eq i{width:2.4vw}
     .play{opacity:1;transform:none}
     .card:not(:focus){filter:none}
@@ -178,11 +198,20 @@
     <span class="play">▶ Speel</span>
   </a>
 
-  <a class="card quiz" href="/GN/tv.html" data-id="quiz" data-name="Quiz">
+  <a class="card small quiz" href="/GN/tv.html" data-id="quiz" data-name="Quiz">
     <div class="qmarks"><span>?</span><span>?</span><span>!</span></div>
     <span class="game gn"><span class="g">Game</span> <span class="n">Night</span> <span class="moon">🌙</span></span>
     <span class="title">Quiz</span>
     <span class="desc">Quizavond op de TV, iedereen speelt mee op zijn telefoon.</span>
+    <span class="play">▶ Speel</span>
+  </a>
+
+  <a class="card small escape" href="/escape/" data-id="escape" data-name="Escape">
+    <div class="riftart"></div>
+    <div class="countdown">20:00</div>
+    <span class="game ts"><span>🌀 Tijd<b>scheur</b></span></span>
+    <span class="title">Escape</span>
+    <span class="desc">Dicht de scheur in de tijd. Ieder krijgt andere aanwijzingen.</span>
     <span class="play">▶ Speel</span>
   </a>
 
@@ -196,7 +225,7 @@
   </aside>
 </main>
 
-<div class="hint">Kies met <kbd>◀</kbd> <kbd>▶</kbd> en druk op <kbd>OK</kbd></div>
+<div class="hint">Kies met <kbd>◀</kbd> <kbd>▶</kbd> <kbd>▲</kbd> <kbd>▼</kbd> en druk op <kbd>OK</kbd></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="jonb.js"></script>
@@ -240,10 +269,17 @@
   });
 
   // Afstandsbediening / toetsenbord
+  let lastSmall = 'quiz';
   document.addEventListener('keydown', (e) => {
     const i = cards.indexOf(document.activeElement);
-    if (['ArrowRight', 'ArrowDown'].includes(e.key)) { cards[(i + 1) % cards.length].focus(); e.preventDefault(); }
-    else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) { cards[(i - 1 + cards.length) % cards.length].focus(); e.preventDefault(); }
+    // Music staat links over de hele hoogte, rechts ernaast staan Quiz en Escape onder elkaar
+    const id = i < 0 ? '' : cards[i].dataset.id;
+    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music' }, ArrowDown: { quiz: 'escape', music: 'quiz' }, ArrowUp: { escape: 'quiz' } }[e.key];
+    if (to) {
+      e.preventDefault();
+      const next = cards.find((c) => c.dataset.id === (i < 0 ? start.dataset.id : to[id]));
+      if (next) { next.focus(); if (next.classList.contains('small')) lastSmall = next.dataset.id; }
+    }
     else if ((e.key === 'Enter' || e.key === 'Select') && i < 0) { start.focus(); e.preventDefault(); }
   });
 

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tijdscheur · TV</title>
+  <meta name="theme-color" content="#06141a">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌀</text></svg>">
+  <link rel="stylesheet" href="css/escape.css">
+</head>
+<body class="tv">
+  <script src="../jonb.js"></script>
+  <script>try { JONB.arrive('escape'); } catch (e) {}</script>
+  <div id="rift"></div>
+  <header id="top">
+    <div class="logo">Tijd<b>scheur</b></div>
+    <div class="info" id="info"></div>
+    <div class="code" id="code"></div>
+  </header>
+  <div id="wrap">
+    <main id="stage"></main>
+    <aside id="side">
+      <div class="panel" id="timer">
+        <div class="lbl">Tot de scheur wint</div>
+        <div class="t" id="time">20:00</div>
+        <div class="pen" id="pen"></div>
+        <div id="dots"></div>
+      </div>
+      <div class="panel" id="klok">
+        <div class="who">KLOK</div>
+        <div class="say" id="say"></div>
+      </div>
+      <div class="panel" id="crew"></div>
+    </aside>
+  </div>
+  <div id="overlay" hidden><div><h2>⏸️ Pauze</h2><p>De scheur wacht even mee. Druk op OK op de afstandsbediening, of hervat op de telefoon van de spelleider 👑.</p></div></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/tv.js"></script>
+</body>
+</html>

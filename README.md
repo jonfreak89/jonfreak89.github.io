@@ -6,12 +6,17 @@ Het TV-menu van jonb.be. De spellen zelf staan in hun eigen repo en draaien onde
 |---|---|---|---|
 | Music | Draaitafel | `jonfreak89/hitster` | `/hitster/` |
 | Quiz | Game Night | `jonfreak89/GN` | `/GN/tv.html` |
+| Escape | Tijdscheur | deze repo, map `escape/` | `/escape/` |
 
 ## Bestanden
 
 - `index.html`: het menu op de TV (kaarten, QR-code "Speel mee", wie er binnen is).
 - `join/index.html`: het wachtscherm op de telefoon. Eén keer naam, poppetje en kleur kiezen; daarna volgt de telefoon de TV naar elk spel.
 - `jonb.js`: het gedeelde stukje (TV-menu met afstandsbediening, overgang, kamer, profiel, volgen). Dezelfde kopie staat in `hitster/jonb.js` en `GN/js/jonb.js`. Pas je het aan, kopieer het dan naar alle drie.
+- `escape/`: het spel Tijdscheur (escaperoom op TV en telefoons).
+  - `js/game.js`: de kamer zelf. Alle puzzels, aanwijzingen, hints en teksten van KLOK staan bovenin bij `STAGES`. Een nieuwe kamer of puzzel maak je daar.
+  - `js/tv.js` en `index.html`: het TV-scherm. `js/play.js` en `play.html`: de telefoon. `js/net.js`: de verbinding (uit Game Night). `css/escape.css`: de vormgeving.
+  - Testen in één browser: open `/escape/?local=1` en in andere tabbladen `/escape/play.html?c=CODE&local=1`.
 - `CNAME`: het domein jonb.be.
 
 ## Eén keer scannen

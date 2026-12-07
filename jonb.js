@@ -15,6 +15,7 @@
   var LOOK = {
     music: { name: 'Music', bg: 'radial-gradient(120% 100% at 25% 15%,#ff62ad 0%,#ff3d9a 30%,#b3125f 62%,#3a0b45 100%)' },
     quiz: { name: 'Quiz', bg: 'radial-gradient(120% 100% at 70% 15%,#7a68ff 0%,#3b2fb8 45%,#17133a 100%)' },
+    escape: { name: 'Escape', bg: 'radial-gradient(120% 100% at 60% 20%,#2ff3c0 0%,#0f9d86 34%,#0b4a52 68%,#06141a 100%)' },
     home: { name: 'jonb<b>.</b>be', bg: 'radial-gradient(90% 90% at 50% 40%,#2a1650 0%,#0d0b1f 70%)' }
   };
   var FONT = "'Bricolage Grotesque','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif";
@@ -257,7 +258,8 @@
   var DEST = {
     menu: function () { return '/join/'; },
     music: function (c) { return '/hitster/?r=' + c; },
-    quiz: function (c) { return '/GN/play.html?c=' + c; }
+    quiz: function (c) { return '/GN/play.html?c=' + c; },
+    escape: function (c) { return '/escape/play.html?c=' + c; }
   };
   var AVATARS = ['🦊', '🐸', '🐼', '🦄', '🐙', '🐯', '🦖', '🐧', '🤖', '👽', '🐝', '🦉', '🐵', '🦁', '🐷', '🐢', '🤠', '🐻', '🐔', '🦀', '👻', '🎃', '🧙', '🧛', '🧟', '🥷', '🦩', '🦦', '🐌', '🥨', '🍄', '🎸', '🍕', '🌵', '🐳', '🐶', '🐱', '🐨', '🦋', '🍟', '🍩', '⚽', '🚀', '👑', '🎩', '😎'];
   var COLORS = ['#ff5d73', '#ffb627', '#3ddc97', '#4cc9f0', '#b388ff', '#ff8fab', '#f9f871', '#62d2a2', '#ff9a3c', '#7aa2ff', '#e36bae', '#9be564'];
@@ -385,7 +387,7 @@
     };
   }
 
-  /* TV: laat de telefoons weten waar de TV nu is. g: 'menu' | 'music' | 'quiz', code: de spelcode.
+  /* TV: laat de telefoons weten waar de TV nu is. g: 'menu' | 'music' | 'quiz' | 'escape', code: de spelcode.
      o.here(lijst): wie er op het wachtscherm staat (voor het menu). Geeft de kamercode terug. */
   var tvBus = null;
   function tv(g, code, o) {
