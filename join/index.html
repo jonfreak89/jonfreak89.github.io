@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>jonb.be · Speel mee</title>
+<meta name="theme-color" content="#0d0b1f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📱</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  /* Het wachtscherm op je telefoon: één keer je naam en poppetje kiezen, daarna volgt je telefoon de TV. */
+  :root{
+    --ink:#0d0b1f; --ink2:#17133a; --ink3:#231d55; --line:rgba(255,255,255,.14);
+    --text:#fff8ec; --muted:#c9c2e6; --pink:#ff4f8b; --amber:#ffb627; --green:#3ddc97;
+    --font:'Bricolage Grotesque','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{min-height:100%;background:radial-gradient(90% 60% at 50% 0%,#2a1650 0%,#0d0b1f 70%) fixed,var(--ink);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  body{padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+  .wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px;min-height:calc(100vh - 48px)}
+  .mark{font-weight:800;font-size:1.5rem;letter-spacing:-.04em}
+  .mark b{color:var(--pink)}
+  h1{font-weight:800;font-size:2.1rem;letter-spacing:-.04em;line-height:1}
+  p{color:var(--muted);font-weight:500;line-height:1.4}
+  .label{font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+  input{width:100%;font:700 1.3rem var(--font);color:var(--text);background:var(--ink2);border:2px solid var(--line);border-radius:16px;padding:14px 16px;outline:none}
+  input:focus{border-color:var(--amber)}
+  input.code{text-align:center;letter-spacing:.4em;text-transform:uppercase;font-size:1.8rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+  .grid button{all:unset;box-sizing:border-box;aspect-ratio:1;display:grid;place-items:center;font-size:1.7rem;border-radius:14px;background:var(--ink2);border:2px solid transparent;cursor:pointer}
+  .grid button.on{background:var(--text);border-color:var(--amber);transform:scale(1.08)}
+  .cols{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .cols button{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:50%;border:3px solid transparent;cursor:pointer}
+  .cols button.on{border-color:var(--text);transform:scale(1.12)}
+  .btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;font:800 1.25rem var(--font);color:var(--ink2);background:var(--text);border-radius:99px;padding:16px;cursor:pointer;margin-top:8px}
+  .btn:active{transform:scale(.98)}
+  .link{all:unset;color:var(--muted);font-weight:700;text-decoration:underline;cursor:pointer;text-align:center;padding:8px}
+  .err{color:var(--pink);font-weight:700;min-height:1.3em}
+  .me{margin:auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .ava{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:76px;background:var(--ink3);border:6px solid var(--c,var(--line));animation:bob 2.4s ease-in-out infinite alternate}
+  @keyframes bob{to{transform:translateY(-8px)}}
+  .name{font-weight:800;font-size:2rem;letter-spacing:-.03em}
+  .state{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--muted);background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:8px 16px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);animation:blink 1s ease-in-out infinite alternate}
+  .state.ok .dot{background:var(--green);animation:none}
+  @keyframes blink{to{opacity:.3}}
+  .foot{font-size:.9rem;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<script src="../jonb.js"></script>
+<script>try { JONB.arrive('home'); } catch (e) {}</script>
+<div class="wrap" id="app"></div>
+
+<script>
+(() => {
+  const app = document.getElementById('app');
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mark = '<div class="mark">jonb<b>.</b>be</div>';
+  if (!window.JONB) { app.innerHTML = mark + '<h1>Er ging iets mis</h1><p>Herlaad de pagina of scan de QR-code in het spel zelf.</p>'; return; }
+
+  // de kamer van de TV: uit de QR-code (?r=) of van eerder vanavond
+  const q = new URLSearchParams(location.search);
+  if (q.get('r')) JONB.setRoom(q.get('r'));
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+
+  let follow = null;
+  let editing = false;
+
+  function askRoom(msg) {
+    app.innerHTML = `${mark}<h1>Welke TV?</h1><p>Typ de code van 4 letters die op de TV bij "Speel mee" staat.</p>
+      <input class="code" id="room" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="····">
+      <div class="err">${esc(msg || '')}</div><button class="btn" id="go">Verder</button>`;
+    const go = () => { if (JONB.setRoom(document.getElementById('room').value.trim())) render(); else askRoom('Dat is geen code van 4 letters.'); };
+    document.getElementById('go').onclick = go;
+    document.getElementById('room').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+
+  function form() {
+    const p = JONB.profile() || {};
+    const ui = { avatar: p.avatar || JONB.AVATARS[Math.floor(Math.random() * JONB.AVATARS.length)], color: p.color || JONB.COLORS[Math.floor(Math.random() * JONB.COLORS.length)] };
+    app.innerHTML = `${mark}<h1>Wie ben jij?</h1><p>Eén keer invullen, daarna kennen alle spellen je.</p>
+      <input id="name" maxlength="14" placeholder="Je naam" value="${esc(p.name || '')}" autocomplete="nickname">
+      <div class="label">Kies je poppetje</div>
+      <div class="grid">${JONB.AVATARS.map((a) => `<button data-av="${a}">${a}</button>`).join('')}</div>
+      <div class="label">Kies je kleur</div>
+      <div class="cols">${JONB.COLORS.map((c) => `<button data-col="${c}" style="background:${c}" aria-label="kleur"></button>`).join('')}</div>
+      <div class="err" id="err"></div><button class="btn" id="go">Klaar</button>`;
+    const paint = () => {
+      app.querySelectorAll('[data-av]').forEach((b) => b.classList.toggle('on', b.dataset.av === ui.avatar));
+      app.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('on', b.dataset.col === ui.color));
+    };
+    app.querySelectorAll('[data-av]').forEach((b) => (b.onclick = () => { ui.avatar = b.dataset.av; paint(); }));
+    app.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { ui.color = b.dataset.col; paint(); }));
+    paint();
+    const go = () => {
+      const name = document.getElementById('name').value.trim();
+      if (!name) { document.getElementById('err').textContent = 'Vul eerst je naam in.'; return document.getElementById('name').focus(); }
+      JONB.profile({ name, avatar: ui.avatar, color: ui.color });
+      editing = false;
+      render();
+    };
+    document.getElementById('go').onclick = go;
+    document.getElementById('name').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+
+  function waiting() {
+    const p = JONB.profile();
+    app.innerHTML = `${mark}
+      <div class="me"><div class="ava" style="--c:${esc(p.color || '')}">${esc(p.avatar || '🙂')}</div>
+        <div class="name">${esc(p.name)}</div>
+        <div class="state" id="state"><span class="dot"></span><span id="statetxt">Verbinden met de TV…</span></div>
+        <p id="tip">Kies een spel op de TV.<br>Je telefoon gaat vanzelf mee.</p>
+        <button class="link" id="edit">Naam of poppetje wijzigen</button></div>
+      <p class="foot">TV <b>${esc(JONB.room())}</b> · <button class="link" id="other" style="padding:0">andere TV</button><br>Gebeurt er niks? Scan dan de QR-code in het spel zelf.</p>`;
+    document.getElementById('edit').onclick = () => { editing = true; if (follow) { follow.close(); follow = null; } render(); };
+    document.getElementById('other').onclick = () => { if (follow) { follow.close(); follow = null; } askRoom(); };
+    // pas volgen als je profiel klaar is, anders word je meegenomen voor je een naam hebt
+    if (!follow) {
+      follow = JONB.phone('menu', '', {
+        state(up) {
+          const s = document.getElementById('state');
+          if (!s) return;
+          s.classList.toggle('ok', up);
+          document.getElementById('statetxt').textContent = up ? 'Je bent binnen' : 'Verbinden met de TV…';
+        },
+      });
+      if (follow) follow.hello();
+    }
+  }
+
+  function render() {
+    if (!JONB.room()) return askRoom();
+    if (editing || !JONB.profile()) return form();
+    waiting();
+  }
+  render();
+})();
+</script>
+</body>
+</html>

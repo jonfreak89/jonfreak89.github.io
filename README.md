@@ -1,1 +1,30 @@
-# jonfreak89.github.io
+# jonb.be
+
+Het TV-menu van jonb.be. De spellen zelf staan in hun eigen repo en draaien onder hetzelfde adres:
+
+| Kaart | Spel | Repo | Adres |
+|---|---|---|---|
+| Music | Draaitafel | `jonfreak89/hitster` | `/hitster/` |
+| Quiz | Game Night | `jonfreak89/GN` | `/GN/tv.html` |
+
+## Bestanden
+
+- `index.html`: het menu op de TV (kaarten, QR-code "Speel mee", wie er binnen is).
+- `join/index.html`: het wachtscherm op de telefoon. Eén keer naam, poppetje en kleur kiezen; daarna volgt de telefoon de TV naar elk spel.
+- `jonb.js`: het gedeelde stukje (TV-menu met afstandsbediening, overgang, kamer, profiel, volgen). Dezelfde kopie staat in `hitster/jonb.js` en `GN/js/jonb.js`. Pas je het aan, kopieer het dan naar alle drie.
+- `CNAME`: het domein jonb.be.
+
+## Eén keer scannen
+
+1. Het menu maakt per avond een kamercode van 4 letters en toont een QR-code naar `/join/?r=CODE`.
+2. De TV meldt via gratis openbare berichtenservers (MQTT, dezelfde die de spellen als reserveweg gebruiken) waar hij is: `menu`, `music` + spelcode of `quiz` + spelcode.
+3. Telefoons die de kamer kennen luisteren mee en gaan naar het juiste adres. Ze gaan alleen naar vaste plekken op deze site, nooit naar een adres uit een bericht.
+4. De QR-codes in de spellen bevatten de kamer ook (`&j=CODE`), dus wie daar scant volgt de TV daarna ook.
+
+Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt door beide spellen gelezen en bijgewerkt.
+
+## Een spel toevoegen
+
+1. Kaart toevoegen in `index.html` (`<a class="card" href="..." data-id="..." data-name="...">`).
+2. In `jonb.js`: een kleur bij `LOOK` en een adres bij `DEST`.
+3. In het spel: `jonb.js` laden, op de TV `JONB.init(...)` en `JONB.tv(id, code)`, op de telefoon `JONB.phone(id, code)` en `JONB.profile()`.
