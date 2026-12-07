@@ -3,144 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JONB · Game Night</title>
+<title>jonb.be · Music &amp; Quiz</title>
+<meta name="theme-color" content="#0d0b1f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Unbounded:wght@900&display=swap" rel="stylesheet">
 <style>
+  /* Kleuren en letters komen uit de spellen zelf: Draaitafel (Music) en Game Night (Quiz).
+     De gordijn-overgang en het jonb.be-merk zijn dezelfde als in jonb.js in elk spel. */
   :root{
-    --bg:#07060d; --text:#fff7ee; --muted:#b9aed6;
-    --pink:#ff3d8b; --orange:#ff9a3c; --blue:#4d7cff; --violet:#8b5cff;
-    --font:"Bricolage Grotesque",system-ui,sans-serif;
+    --ink:#0d0b1f; --ink2:#17133a; --ink3:#231d55; --line:rgba(255,255,255,.14);
+    --text:#fff8ec; --muted:#c9c2e6;
+    --pink:#ff4f8b; --amber:#ffb627; --violet:#9b7bff; --sky:#4cc9f0;
+    --dt-pink:#ff3d9a; --dt-yel:#ffd23f; --dt-cyan:#22d3ee;
+    --music:radial-gradient(120% 100% at 25% 15%,#ff62ad 0%,#ff3d9a 30%,#b3125f 62%,#3a0b45 100%);
+    --quiz:radial-gradient(120% 100% at 70% 15%,#7a68ff 0%,#3b2fb8 45%,#17133a 100%);
+    --home:radial-gradient(90% 90% at 50% 40%,#2a1650 0%,#0d0b1f 70%);
+    --font:'Bricolage Grotesque','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --dt:'Unbounded','Bricolage Grotesque',system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0}
-  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+  html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
 
-  /* ---------- stage background ---------- */
+  /* ---------- achtergrond ---------- */
   .stage{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-  .glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;animation:drift 14s ease-in-out infinite alternate}
-  .glow.a{width:55vw;height:55vw;left:-10vw;top:-15vw;background:var(--pink)}
-  .glow.b{width:45vw;height:45vw;right:-12vw;bottom:-18vw;background:var(--blue);animation-delay:-7s}
-  @keyframes drift{to{transform:translate(6vw,4vw) scale(1.1)}}
-  .beam{position:absolute;top:-20vh;width:28vw;height:140vh;transform-origin:top center;
-    background:linear-gradient(to bottom,rgba(255,240,220,.35),rgba(255,240,220,0) 80%);
-    clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);filter:blur(6px);mix-blend-mode:screen;opacity:0;transition:opacity 1s}
-  .beam.l{left:12vw;animation:sweepL 7s ease-in-out infinite alternate}
-  .beam.r{left:38vw;animation:sweepR 8s ease-in-out infinite alternate}
-  @keyframes sweepL{from{transform:rotate(-18deg)}to{transform:rotate(8deg)}}
-  @keyframes sweepR{from{transform:rotate(14deg)}to{transform:rotate(-10deg)}}
+  .glow{position:absolute;border-radius:50%;filter:blur(90px);animation:drift 16s ease-in-out infinite alternate}
+  .glow.a{width:55vw;height:55vw;left:-12vw;top:-18vw;background:var(--dt-pink);opacity:.42}
+  .glow.b{width:46vw;height:46vw;right:-12vw;bottom:-20vw;background:var(--violet);opacity:.4;animation-delay:-8s}
+  .glow.c{width:30vw;height:30vw;right:18vw;top:-14vw;background:var(--sky);opacity:.16;animation-delay:-4s}
+  @keyframes drift{to{transform:translate(6vw,4vw) scale(1.12)}}
+  .beam{position:absolute;top:-20vh;width:26vw;height:140vh;transform-origin:top center;
+    background:linear-gradient(to bottom,rgba(255,244,228,.3),rgba(255,244,228,0) 78%);
+    clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);filter:blur(6px);mix-blend-mode:screen;opacity:0;transition:opacity 1.2s .3s}
+  .beam.l{left:10vw;animation:sweepL 7s ease-in-out infinite alternate}
+  .beam.r{left:36vw;animation:sweepR 9s ease-in-out infinite alternate}
+  @keyframes sweepL{from{transform:rotate(-16deg)}to{transform:rotate(9deg)}}
+  @keyframes sweepR{from{transform:rotate(15deg)}to{transform:rotate(-9deg)}}
   body.ready .beam{opacity:1}
-  .grain{position:absolute;inset:0;opacity:.07;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.9'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 
-  /* ---------- intro ---------- */
-  .intro{position:fixed;inset:0;display:grid;place-items:center;z-index:10;background:var(--bg);transition:opacity .8s .2s, visibility 0s 1s}
-  body.ready .intro{opacity:0;visibility:hidden}
-  .intro h1{font-size:clamp(4rem,16vw,14rem);font-weight:800;letter-spacing:-.05em;display:flex}
-  .intro h1 span{display:inline-block;opacity:0;transform:translateY(40%) scale(.8);animation:pop .6s cubic-bezier(.2,1.6,.4,1) forwards}
-  .intro h1 span:nth-child(2){animation-delay:.12s}.intro h1 span:nth-child(3){animation-delay:.24s}.intro h1 span:nth-child(4){animation-delay:.36s;color:var(--pink)}
+  /* ---------- gordijn (zelfde als in de spellen) ---------- */
+  .cur{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--home);color:var(--text);
+    font:800 clamp(3rem,13vw,13rem)/.9 var(--font);letter-spacing:-.05em;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+  .cur b{color:var(--pink)}
+  .cur.up{transform:translateY(-101%)}
+  .cur i{font-style:normal;display:inline-block}
+  .cur.intro i{opacity:0;transform:translateY(40%) scale(.8);animation:pop .55s cubic-bezier(.2,1.6,.4,1) forwards}
   @keyframes pop{to{opacity:1;transform:none}}
+  .wipe{position:fixed;inset:0;z-index:60;display:grid;place-items:center;color:var(--text);
+    font:800 clamp(3rem,13vw,13rem)/.9 var(--font);letter-spacing:-.05em;
+    clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .5s cubic-bezier(.6,0,.2,1)}
+  .wipe.on{clip-path:circle(150% at var(--x,50%) var(--y,50%))}
+  .wipe span{opacity:0;transform:scale(.8);transition:opacity .3s .15s,transform .4s .15s cubic-bezier(.2,1.4,.4,1)}
+  .wipe.on span{opacity:1;transform:none}
 
-  /* ---------- layout ---------- */
+  /* ---------- opmaak ---------- */
   header{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:baseline;padding:4vh 5vw 0}
-  .logo{font-weight:800;font-size:clamp(1.6rem,2.6vw,2.6rem);letter-spacing:-.04em}
-  .logo b{color:var(--pink)}
-  .clock{color:var(--muted);font-size:clamp(1.2rem,2vw,2rem);font-variant-numeric:tabular-nums}
+  .mark{font-weight:800;font-size:clamp(1.6rem,2.6vw,2.6rem);letter-spacing:-.04em}
+  .mark b{color:var(--pink)}
+  .clock{color:var(--muted);font-weight:500;font-size:clamp(1.2rem,2vw,2rem);font-variant-numeric:tabular-nums}
   main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.75fr 1fr;gap:3vw;padding:4vh 5vw 6vh}
 
-  /* ---------- cards ---------- */
+  /* ---------- kaarten ---------- */
   .card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:4vh 3vw;border-radius:3vw;
     text-decoration:none;color:inherit;overflow:hidden;outline:none;isolation:isolate;
     transform:translateY(8vh);opacity:0;transition:transform .5s cubic-bezier(.2,1.2,.4,1),box-shadow .4s,filter .4s,opacity .6s}
   body.ready .card{transform:none;opacity:1}
-  body.ready .card.quiz{transition-delay:.15s,0s,0s,.15s}
+  body.ready .card.quiz{transition-delay:.12s,0s,0s,.12s}
   .card::after{content:"";position:absolute;inset:0;border-radius:inherit;border:.35vw solid transparent;transition:border-color .3s;pointer-events:none}
-  .card:not(:focus){filter:saturate(.75) brightness(.8)}
+  .card:not(:focus){filter:saturate(.7) brightness(.72)}
   .card:focus{transform:scale(1.03)!important;filter:none}
-  .card:focus::after{border-color:#fff}
-  .card.music{background:radial-gradient(120% 90% at 30% 20%,#ff6aa8 0%,#d81b6a 40%,#5a0b3a 100%)}
-  .card.music:focus{box-shadow:0 0 0 .4vw rgba(255,61,139,.35),0 3vw 8vw -1vw rgba(255,61,139,.7)}
-  .card.quiz{background:radial-gradient(120% 90% at 70% 20%,#7aa0ff 0%,#4a3fe0 45%,#1d1660 100%)}
-  .card.quiz:focus{box-shadow:0 0 0 .4vw rgba(77,124,255,.35),0 3vw 8vw -1vw rgba(77,124,255,.7)}
+  .card:focus::after{border-color:var(--text)}
+  .card.music{background:var(--music)}
+  .card.music:focus{box-shadow:0 0 0 .4vw rgba(255,61,154,.35),0 3vw 8vw -1vw rgba(255,61,154,.75)}
+  .card.quiz{background:var(--quiz)}
+  .card.quiz:focus{box-shadow:0 0 0 .4vw rgba(155,123,255,.35),0 3vw 8vw -1vw rgba(155,123,255,.75)}
 
-  .kicker{font-size:clamp(.9rem,1.3vw,1.3rem);font-weight:800;letter-spacing:.25em;text-transform:uppercase;opacity:.85}
+  .game{display:flex;align-items:center;gap:.45em;font-weight:800;font-size:clamp(1rem,1.7vw,1.8rem);letter-spacing:-.02em;margin-bottom:.6vh}
+  .game.dt{font-family:var(--dt);font-weight:900;font-size:clamp(.85rem,1.35vw,1.45rem)}
+  .game.dt b{color:var(--dt-yel);font-weight:inherit}
+  .game.dt::before{content:"";width:1.15em;height:1.15em;flex:none;border-radius:50%;
+    background:radial-gradient(circle,var(--dt-yel) 0 17%,#111 18% 21%,transparent 22%),repeating-radial-gradient(circle,#151515 0 2px,#2a2a2a 2px 4px);
+    box-shadow:0 0 0 2px rgba(255,255,255,.12);animation:spin 2.4s linear infinite}
+  .game.gn .g{color:var(--amber)} .game.gn .n{color:var(--pink)}
+  .game.gn .moon{display:inline-block;transform:rotate(-20deg)}
   .title{font-weight:800;letter-spacing:-.05em;line-height:.85}
-  .music .title{font-size:clamp(4rem,11vw,12rem)}
-  .quiz .title{font-size:clamp(3rem,7vw,7.5rem)}
-  .desc{font-size:clamp(1rem,1.6vw,1.6rem);font-weight:500;opacity:.9;margin-top:1.5vh;max-width:32ch}
-  .play{display:inline-flex;align-items:center;gap:.6em;margin-top:3vh;align-self:flex-start;padding:.7em 1.4em;border-radius:999px;
-    background:#fff;color:#1a0f1f;font-weight:800;font-size:clamp(1rem,1.6vw,1.6rem);transform:scale(.9);opacity:0;transition:.3s}
+  .music .title{font-family:var(--dt);font-weight:900;letter-spacing:-.06em;font-size:clamp(3.4rem,9.4vw,10.5rem);line-height:.95}
+  .quiz .title{font-size:clamp(3rem,7.4vw,8rem)}
+  .desc{font-size:clamp(1rem,1.55vw,1.6rem);font-weight:500;opacity:.92;margin-top:1.6vh;max-width:30ch;line-height:1.25}
+  .play{display:inline-flex;align-items:center;gap:.6em;margin-top:3vh;align-self:flex-start;padding:.65em 1.4em;border-radius:999px;
+    background:var(--text);color:var(--ink2);font-weight:800;font-size:clamp(1rem,1.6vw,1.6rem);transform:scale(.9);opacity:0;transition:.3s}
   .card:focus .play{transform:none;opacity:1}
 
-  /* vinyl */
-  .vinyl{position:absolute;right:-8%;top:-14%;width:62%;aspect-ratio:1;border-radius:50%;z-index:-1;
-    background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);
-    box-shadow:0 2vw 6vw rgba(0,0,0,.6),inset 0 0 0 .3vw rgba(255,255,255,.05);animation:spin 6s linear infinite;animation-play-state:paused}
-  .vinyl::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 10%,rgba(255,255,255,.12) 14%,transparent 20% 60%,rgba(255,255,255,.08) 64%,transparent 70%)}
-  .vinyl::after{content:"";position:absolute;inset:34%;border-radius:50%;
-    background:radial-gradient(circle,#07060d 0 6%,#ffd35c 7% 22%,var(--orange) 23% 100%)}
+  /* platenspeler */
+  .vinyl{position:absolute;right:-9%;top:-16%;width:64%;aspect-ratio:1;border-radius:50%;z-index:-1;
+    background:radial-gradient(circle,#0b0618 0 2.2%,var(--dt-yel) 2.6% 9%,#ff7a59 9.4% 17%,#111 17.4% 18.4%,transparent 18.8%),
+      repeating-radial-gradient(circle,#131313 0 2px,#242424 2px 4px);
+    box-shadow:0 2vw 6vw rgba(0,0,0,.55),inset 0 0 0 .3vw rgba(255,255,255,.05);animation:spin 5s linear infinite;animation-play-state:paused}
+  .vinyl::before{content:"";position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,transparent 0 10%,rgba(255,255,255,.13) 14%,transparent 20% 60%,rgba(255,255,255,.09) 64%,transparent 70%)}
   .music:focus .vinyl{animation-play-state:running}
   @keyframes spin{to{transform:rotate(360deg)}}
 
   /* equalizer */
-  .eq{position:absolute;left:3vw;top:5vh;display:flex;align-items:flex-end;gap:.6vw;height:14vh;z-index:-1}
-  .eq i{width:1.1vw;border-radius:1vw;background:rgba(255,255,255,.85);height:20%;animation:bar 1s ease-in-out infinite alternate;animation-play-state:paused}
+  .eq{position:absolute;left:3vw;top:5vh;display:flex;align-items:flex-end;gap:.6vw;height:13vh;z-index:-1}
+  .eq i{width:1.1vw;border-radius:1vw;background:rgba(255,248,236,.9);height:20%;animation:bar 1s ease-in-out infinite alternate;animation-play-state:paused}
+  .eq i:nth-child(3n){background:var(--dt-yel)} .eq i:nth-child(4n+2){background:var(--dt-cyan)}
   .music:focus .eq i{animation-play-state:running}
   .eq i:nth-child(1){animation-duration:.6s}.eq i:nth-child(2){animation-duration:.9s}.eq i:nth-child(3){animation-duration:.5s}
   .eq i:nth-child(4){animation-duration:.8s}.eq i:nth-child(5){animation-duration:.65s}.eq i:nth-child(6){animation-duration:1s}.eq i:nth-child(7){animation-duration:.55s}
   @keyframes bar{from{height:15%}to{height:100%}}
 
-  /* quiz decoration */
+  /* quiz */
   .qmarks{position:absolute;inset:0;z-index:-1}
-  .qmarks span{position:absolute;font-weight:800;color:rgba(255,255,255,.16);animation:float 4s ease-in-out infinite alternate}
-  .qmarks span:nth-child(1){font-size:22vw;right:-3vw;top:-6vh;transform:rotate(12deg);color:rgba(255,255,255,.22)}
-  .qmarks span:nth-child(2){font-size:7vw;left:2vw;top:4vh;animation-delay:-1s}
-  .qmarks span:nth-child(3){font-size:5vw;right:10vw;top:38vh;animation-delay:-2.5s}
+  .qmarks span{position:absolute;font-weight:800;color:rgba(255,248,236,.15);animation:float 4s ease-in-out infinite alternate}
+  .qmarks span:nth-child(1){font-size:22vw;right:-3vw;top:-7vh;transform:rotate(12deg);color:rgba(255,182,39,.5)}
+  .qmarks span:nth-child(2){font-size:7vw;left:2vw;top:4vh;animation-delay:-1s;color:rgba(76,201,240,.35)}
+  .qmarks span:nth-child(3){font-size:5vw;right:11vw;top:36vh;animation-delay:-2.5s;color:rgba(255,79,139,.5)}
   .quiz:focus .qmarks span:nth-child(1){animation:wobble .8s ease-in-out infinite alternate}
   @keyframes float{to{translate:0 -2vh}}
   @keyframes wobble{from{rotate:6deg}to{rotate:18deg}}
 
-  .hint{position:fixed;z-index:2;bottom:2.2vh;left:0;right:0;text-align:center;color:var(--muted);font-size:clamp(.8rem,1.1vw,1.1rem);letter-spacing:.05em}
-  .hint kbd{font-family:inherit;border:1px solid #ffffff40;border-radius:.4em;padding:.05em .45em;margin:0 .15em}
+  .hint{position:fixed;z-index:2;bottom:2.2vh;left:0;right:0;text-align:center;color:var(--muted);font-weight:500;font-size:clamp(.8rem,1.1vw,1.1rem)}
+  .hint kbd{font:inherit;font-weight:700;color:var(--text);border:1px solid var(--line);border-radius:.4em;padding:.05em .45em;margin:0 .15em}
 
-  /* phone: stack */
+  /* telefoon: onder elkaar */
   @media (max-aspect-ratio:1/1){
     html,body{overflow:auto}
-    main{grid-template-columns:1fr;grid-template-rows:1.4fr 1fr;height:auto;min-height:85vh}
+    main{grid-template-columns:1fr;grid-template-rows:1.4fr 1fr;height:auto;min-height:86vh}
     .card{min-height:38vh;padding:4vh 6vw;border-radius:7vw}
-    .music .title{font-size:20vw}.quiz .title{font-size:15vw}
-    .vinyl{width:75%}.eq{height:10vh}.eq i{width:2.4vw}
+    .music .title{font-size:17vw}.quiz .title{font-size:16vw}
+    .vinyl{width:78%}.eq{height:9vh}.eq i{width:2.4vw}
     .play{opacity:1;transform:none}
+    .card:not(:focus){filter:none}
     .hint{display:none}
   }
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
-<div class="stage"><div class="glow a"></div><div class="glow b"></div><div class="beam l"></div><div class="beam r"></div><div class="grain"></div></div>
+<div class="stage"><div class="glow a"></div><div class="glow b"></div><div class="glow c"></div><div class="beam l"></div><div class="beam r"></div></div>
 
-<div class="intro" aria-hidden="true"><h1><span>J</span><span>O</span><span>N</span><span>B</span></h1></div>
+<div class="cur" id="cur" aria-hidden="true"><span><i>j</i><i>o</i><i>n</i><i>b</i><i><b>.</b></i><i>b</i><i>e</i></span></div>
 
 <header>
-  <div class="logo">jonb<b>.</b>be</div>
+  <div class="mark">jonb<b>.</b>be</div>
   <div class="clock" id="clock"></div>
 </header>
 
 <main>
-  <!-- Music: the spotlight -->
-  <a class="card music" href="/hitster/" id="first">
+  <!-- Music staat in de spotlight -->
+  <a class="card music" href="/hitster/" data-id="music" data-name="Music">
     <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="vinyl"></div>
-    <span class="kicker">★ Muziek</span>
+    <span class="game dt"><span>Draai<b>tafel</b></span></span>
     <span class="title">Music</span>
     <span class="desc">Raad het jaar, bouw je tijdlijn. Wie kent zijn hits het best?</span>
     <span class="play">▶ Speel</span>
   </a>
 
-  <!-- Quiz -->
-  <a class="card quiz" href="/GN/tv.html">
+  <a class="card quiz" href="/GN/tv.html" data-id="quiz" data-name="Quiz">
     <div class="qmarks"><span>?</span><span>?</span><span>!</span></div>
-    <span class="kicker">Game Night</span>
+    <span class="game gn"><span class="g">Game</span> <span class="n">Night</span> <span class="moon">🌙</span></span>
     <span class="title">Quiz</span>
     <span class="desc">Quizavond op de TV, iedereen speelt mee op zijn telefoon.</span>
     <span class="play">▶ Speel</span>
@@ -150,24 +174,67 @@
 <div class="hint">Kies met <kbd>◀</kbd> <kbd>▶</kbd> en druk op <kbd>OK</kbd></div>
 
 <script>
-  // intro, then show the stage
-  setTimeout(() => { document.body.classList.add('ready'); document.getElementById('first').focus(); }, 1400);
-
-  // TV remote / keyboard: arrows move between cards
+  const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
   const cards = [...document.querySelectorAll('.card')];
-  document.addEventListener('keydown', e => {
-    const i = cards.indexOf(document.activeElement);
-    if (['ArrowRight','ArrowDown'].includes(e.key)) { cards[(i + 1) % cards.length].focus(); e.preventDefault(); }
-    if (['ArrowLeft','ArrowUp'].includes(e.key))   { cards[(i - 1 + cards.length) % cards.length].focus(); e.preventDefault(); }
-    if (e.key === 'Enter' && i < 0) cards[0].focus();
-  });
-  // mouse hover also moves the spotlight
-  cards.forEach(c => c.addEventListener('mouseenter', () => c.focus()));
+  const cur = document.getElementById('cur');
 
-  // clock
+  // Eerste bezoek: de letters springen erin. Kom je terug uit een spel, dan gaat het gordijn meteen omhoog.
+  const back = ss('jonb_back');
+  ss('jonb_back', null);
+  ss('jonb_go', null);
+  const start = cards.find((c) => c.dataset.id === back) || cards[0];
+  if (!back) {
+    cur.classList.add('intro');
+    cur.querySelectorAll('i').forEach((el, i) => (el.style.animationDelay = i * 0.09 + 's'));
+  }
+  function reveal() { cur.classList.add('up'); document.body.classList.add('ready'); start.focus({ preventScroll: true }); }
+  setTimeout(reveal, back ? 350 : 1500);
+
+  // Een spel kiezen: de kleur van de kaart vult het scherm, het spel neemt het daar over.
+  let going = false;
+  function go(card) {
+    if (going) return;
+    going = true;
+    ss('jonb_go', card.dataset.id);
+    const r = card.getBoundingClientRect();
+    const w = document.createElement('div');
+    w.className = 'wipe';
+    w.style.background = getComputedStyle(card).backgroundImage;
+    w.style.setProperty('--x', r.left + r.width / 2 + 'px');
+    w.style.setProperty('--y', r.top + r.height / 2 + 'px');
+    w.innerHTML = '<span>' + card.dataset.name + '</span>';
+    document.body.appendChild(w);
+    requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
+    setTimeout(() => { location.href = card.href; }, 560);
+  }
+  cards.forEach((c) => {
+    c.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(c); });
+    c.addEventListener('mouseenter', () => c.focus({ preventScroll: true }));
+  });
+
+  // Afstandsbediening / toetsenbord
+  document.addEventListener('keydown', (e) => {
+    const i = cards.indexOf(document.activeElement);
+    if (['ArrowRight', 'ArrowDown'].includes(e.key)) { cards[(i + 1) % cards.length].focus(); e.preventDefault(); }
+    else if (['ArrowLeft', 'ArrowUp'].includes(e.key)) { cards[(i - 1 + cards.length) % cards.length].focus(); e.preventDefault(); }
+    else if ((e.key === 'Enter' || e.key === 'Select') && i < 0) { start.focus(); e.preventDefault(); }
+  });
+
+  // Terug met de terug-knop van de browser: gordijn weg, kaart weer kiezen
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    going = false;
+    document.querySelectorAll('.wipe').forEach((w) => w.remove());
+    ss('jonb_go', null);
+    const b = ss('jonb_back');
+    ss('jonb_back', null);
+    (cards.find((c) => c.dataset.id === b) || start).focus({ preventScroll: true });
+  });
+
   const clock = document.getElementById('clock');
-  const tick = () => clock.textContent = new Date().toLocaleTimeString('nl-BE', {hour:'2-digit', minute:'2-digit'});
-  tick(); setInterval(tick, 10000);
+  const tick = () => (clock.textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }));
+  tick();
+  setInterval(tick, 10000);
 </script>
 </body>
 </html>
