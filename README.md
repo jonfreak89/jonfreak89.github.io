@@ -19,6 +19,13 @@ Het TV-menu van jonb.be. De spellen zelf staan in hun eigen repo en draaien onde
   - Testen in één browser: open `/escape/?local=1` en in andere tabbladen `/escape/play.html?c=CODE&local=1`.
 - `CNAME`: het domein jonb.be.
 
+## Intro, geluid en muziek
+
+- De intro en het menu staan helemaal in `index.html` en wachten op niets van buiten: letters, `jonb.js` en de QR-code laden op de achtergrond. Eerste bezoek: 0,85 s intro; terug uit een spel: 0,2 s. Een toets tijdens de intro slaat hem over.
+- Geluid en muziek worden ter plekke gemaakt met de Web Audio API (blok `SND` in `index.html`): geen geluidsbestanden, dus geen laadtijd en geen vertraging op een toets.
+- Het muziekje is één lus van 4 maten (116 bpm) met drie sferen: Music (disco), Quiz (speels) en Escape (tikkende klok). De sfeer volgt de gekozen kaart. Noten staan in `PROG`, `LEAD` en `play()`.
+- Browsers laten pas geluid toe na de eerste toets of tik; tot dan staat onderaan een hint. Geluid uit/aan: de 🔊-knop rechtsboven (▲ vanaf Music of Quiz, dan OK) of toets M. De keuze wordt onthouden (`jonb_sound`).
+
 ## Eén keer scannen
 
 1. Het menu maakt per avond een kamercode van 4 letters en toont een QR-code naar `/join/?r=CODE`.

@@ -8,7 +8,9 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Unbounded:wght@900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<!-- Letters laden op de achtergrond: de pagina wacht er niet op (tot ze er zijn staat er een systeemletter) -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Unbounded:wght@900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   /* Kleuren en letters komen uit de spellen zelf: Draaitafel (Music) en Game Night (Quiz).
      De gordijn-overgang en het jonb.be-merk zijn dezelfde als in jonb.js in elk spel. */
@@ -45,11 +47,11 @@
 
   /* ---------- gordijn (zelfde als in de spellen) ---------- */
   .cur{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--home);color:var(--text);
-    font:800 clamp(3rem,13vw,13rem)/.9 var(--font);letter-spacing:-.05em;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+    font:800 clamp(3rem,13vw,13rem)/.9 var(--font);letter-spacing:-.05em;transition:transform .42s cubic-bezier(.7,0,.2,1)}
   .cur b{color:var(--pink)}
   .cur.up{transform:translateY(-101%)}
   .cur i{font-style:normal;display:inline-block}
-  .cur.intro i{opacity:0;transform:translateY(40%) scale(.8);animation:pop .55s cubic-bezier(.2,1.6,.4,1) forwards}
+  .cur.intro i{opacity:0;transform:translateY(40%) scale(.8);animation:pop .36s cubic-bezier(.2,1.6,.4,1) forwards}
   @keyframes pop{to{opacity:1;transform:none}}
   .wipe{position:fixed;inset:0;z-index:60;display:grid;place-items:center;color:var(--text);
     font:800 clamp(3rem,13vw,13rem)/.9 var(--font);letter-spacing:-.05em;
@@ -62,6 +64,10 @@
   header{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:baseline;padding:4vh 4vw 0}
   .mark{font-weight:800;font-size:clamp(1.6rem,2.6vw,2.6rem);letter-spacing:-.04em}
   .mark b{color:var(--pink)}
+  .right{display:flex;align-items:center;gap:1.4vw}
+  .snd{font:inherit;font-size:clamp(1.1rem,1.6vw,1.7rem);line-height:1;color:var(--text);background:rgba(255,255,255,.08);border:.14em solid transparent;border-radius:99px;padding:.3em .7em;cursor:pointer;outline:none;transition:.2s}
+  .snd:focus{border-color:var(--text);background:rgba(255,255,255,.2);transform:scale(1.08)}
+  .snd.off{opacity:.55}
   .clock{color:var(--muted);font-weight:500;font-size:clamp(1.2rem,2vw,2rem);font-variant-numeric:tabular-nums}
   main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.5fr 1fr .8fr;grid-template-rows:1fr 1fr;gap:2.4vh 2.4vw;padding:4vh 4vw 6vh}
   .card.music{grid-row:1 / span 2}
@@ -184,7 +190,7 @@
 
 <header>
   <div class="mark">jonb<b>.</b>be</div>
-  <div class="clock" id="clock"></div>
+  <div class="right"><button class="snd" id="snd" type="button" aria-label="Geluid aan of uit">🔊</button><div class="clock" id="clock"></div></div>
 </header>
 
 <main>
@@ -225,32 +231,220 @@
   </aside>
 </main>
 
-<div class="hint">Kies met <kbd>◀</kbd> <kbd>▶</kbd> <kbd>▲</kbd> <kbd>▼</kbd> en druk op <kbd>OK</kbd></div>
+<div class="hint">Kies met <kbd>◀</kbd> <kbd>▶</kbd> <kbd>▲</kbd> <kbd>▼</kbd> en druk op <kbd>OK</kbd><span id="sndhint" hidden> · 🔈 het geluid start bij je eerste toets</span></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="jonb.js"></script>
 <script>
+  /* Dit script staat in de pagina zelf en wacht op niets van buiten: de intro en het menu
+     werken meteen. jonb.js (meedoen) en de QR-code komen er daarna vanzelf bij. */
   const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
   const cards = [...document.querySelectorAll('.card')];
   const cur = document.getElementById('cur');
+  const sndBtn = document.getElementById('snd');
+  const sndHint = document.getElementById('sndhint');
+  const phone = window.matchMedia && matchMedia('(max-aspect-ratio:1/1)').matches;
 
-  // Eerste bezoek: de letters springen erin. Kom je terug uit een spel, dan gaat het gordijn meteen omhoog.
+  /* ---------- geluid en muziek ----------
+     Alles wordt ter plekke gemaakt met de Web Audio API: er worden geen geluidsbestanden
+     geladen, dus geen laadtijd, en een toets klinkt meteen. Browsers laten pas geluid toe
+     na de eerste toets of tik; tot dan blijft alles stil en staat er een hint onderaan. */
+  const SND = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const BPM = 116, S16 = 60 / BPM / 4;
+    const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    let ctx, master, mus, fx, echo, noise;
+    let live = false, on = true, want = false, scene = 'music', timer = 0, step = 0, nextT = 0;
+    const onLive = [];
+    try { on = localStorage.getItem('jonb_sound') !== '0'; } catch (e) {}
+
+    function build() {
+      if (ctx || !AC) return;
+      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (e2) { return; } }
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16;
+      master = ctx.createGain(); master.gain.value = on ? 0.9 : 0;
+      master.connect(comp); comp.connect(ctx.destination);
+      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(master);
+      fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(master);
+      const d = ctx.createDelay(1), fb = ctx.createGain();
+      d.delayTime.value = S16 * 3; fb.gain.value = 0.32;
+      echo = ctx.createGain(); echo.gain.value = 0.35;
+      echo.connect(d); d.connect(fb); fb.connect(d); d.connect(master);
+      const n = (ctx.sampleRate * 0.5) | 0;
+      noise = ctx.createBuffer(1, n, ctx.sampleRate);
+      const ch = noise.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
+      ctx.onstatechange = check;
+      api.ctx = ctx; api.out = comp;
+    }
+    function check() {
+      if (!ctx || live || ctx.state !== 'running') return;
+      live = true;
+      if (want) seq(true);
+      onLive.splice(0).forEach((f) => f());
+    }
+    function wake() {
+      build();
+      if (!ctx) return;
+      if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.then) p.then(check, () => {}); } catch (e) {} }
+      check();
+    }
+    const ok = () => live && on && ctx.state === 'running';
+
+    /* bouwstenen */
+    function env(g, t, a, peak, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+    function tone(out, t, f, dur, type, vol, o) {
+      o = o || {};
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f, t);
+      if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur));
+      env(g, t, o.a || 0.004, vol, dur);
+      let node = osc;
+      if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; osc.connect(fl); node = fl; }
+      node.connect(g); g.connect(out);
+      if (o.echo) g.connect(echo);
+      osc.start(t); osc.stop(t + dur + 0.03);
+    }
+    function hiss(out, t, dur, vol, type, f, q, to) {
+      const src = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noise; src.loop = true;
+      fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q || 0.8;
+      if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur);
+      env(g, t, to ? dur * 0.4 : 0.002, vol, dur);
+      src.connect(fl); fl.connect(g); g.connect(out);
+      src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.03);
+    }
+    const kick = (t, v) => tone(mus, t, 150, 0.2, 'sine', v, { to: 46, glide: 0.1 });
+    const hat = (t, v, d) => hiss(mus, t, d, v, 'highpass', 7000);
+    const clap = (t, v) => { hiss(mus, t, 0.11, v, 'bandpass', 1500, 1.2); hiss(mus, t + 0.012, 0.09, v * 0.6, 'bandpass', 1900, 1.2); };
+    const bass = (t, m, d) => tone(mus, t, N(m), d, 'sawtooth', 0.5, { lp: 560 });
+    const stab = (t, ch) => ch.forEach((m) => tone(mus, t, N(m), 0.16, 'sawtooth', 0.1, { lp: 2100 }));
+    const lead = (t, m) => tone(mus, t, N(m), 0.2, 'square', 0.11, { lp: 2600, echo: 1 });
+    const pluck = (out, t, m, v) => { tone(out, t, N(m), 0.24, 'triangle', v, { echo: out === mus }); tone(out, t, N(m) * 2, 0.07, 'sine', v * 0.5); };
+
+    /* het muziekje: één lus van 4 maten, drie sferen die naadloos in elkaar overgaan */
+    const PROG = {
+      music: [[45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [48, [55, 60, 64, 67]], [43, [55, 59, 62, 67]]],
+      quiz: [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [59, 62, 67]]],
+      escape: [[45, [57, 60, 64]], [45, [57, 60, 64]], [41, [57, 60, 65]], [40, [56, 59, 64]]],
+    };
+    const LEAD = [{ 0: 76, 3: 74, 6: 72, 8: 69, 12: 72, 14: 74 }, { 0: 72, 6: 69, 8: 72, 12: 76 }, { 0: 79, 3: 76, 6: 74, 8: 72, 12: 74, 14: 76 }, { 0: 74, 4: 71, 8: 74, 12: 79, 14: 76 }];
+    function play(st, t) {
+      const bar = st >> 4, s = st & 15, root = PROG[scene][bar][0], ch = PROG[scene][bar][1];
+      if (scene === 'music') {          // disco: vier op de vloer, springende bas
+        if (s % 4 === 0) kick(t, 0.7);
+        if (s === 4 || s === 12) clap(t, 0.32);
+        if (s % 4 === 2) hat(t, 0.2, 0.08); else if (s % 2) hat(t, 0.06, 0.03);
+        if (s % 2 === 0) bass(t, root + (s % 4 === 2 ? 12 : 0), 0.12);
+        if (s === 15) bass(t, root + 10, 0.08);
+        if (s === 3 || s === 6 || s === 11) stab(t, ch);
+        if (LEAD[bar][s]) lead(t, LEAD[bar][s]);
+      } else if (scene === 'quiz') {    // speels: oem-pa-bas en een marimba
+        if (s === 0 || s === 8) kick(t, 0.45);
+        if (s === 4 || s === 12) hiss(mus, t, 0.05, 0.3, 'bandpass', 2600, 2);
+        if (s % 4 === 2) hat(t, 0.08, 0.03);
+        if (s % 4 === 0) tone(mus, t, N(root + (s % 8 ? 7 : 0)), 0.24, 'triangle', 0.6);
+        if (s % 2 === 0) pluck(mus, t, ch[[0, 1, 2, 1, 0, 2, 1, 2][s / 2]] + 12, 0.3);
+        if (bar === 3 && s >= 12 && s < 15) pluck(mus, t, [74, 76, 79][s - 12] + 12, 0.2);
+      } else {                          // escape: tikkende klok, lage dreun, koele noten
+        if (s === 0) { kick(t, 0.8); tone(mus, t, N(root), S16 * 15, 'sawtooth', 0.3, { lp: 300, a: 0.3 }); }
+        if (s === 3) kick(t, 0.4);
+        if (s % 4 === 0) tone(mus, t, (s / 4) % 2 ? 1900 : 2400, 0.035, 'square', 0.09);
+        if (s % 2 === 0) tone(mus, t, N(ch[[0, 1, 2, 1, 0, 1, 2, 1][s / 2]] + 12), 0.3, 'sine', 0.2, { echo: 1 });
+      }
+    }
+    function pump() {
+      if (!ok()) return;
+      if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+      while (nextT < ctx.currentTime + 0.12) { play(step, nextT); step = (step + 1) % 64; nextT += S16; }
+    }
+    function seq(go) {
+      clearInterval(timer); timer = 0;
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      mus.gain.cancelScheduledValues(t); mus.gain.setValueAtTime(mus.gain.value, t);
+      if (go && ok() && !phone) {
+        step = 0; nextT = t + 0.06;
+        mus.gain.linearRampToValueAtTime(0.8, t + 0.7);
+        timer = setInterval(pump, 30); pump();
+      } else mus.gain.linearRampToValueAtTime(0, t + 0.4);
+    }
+
+    const api = {
+      wake,
+      get live() { return live; },
+      get on() { return on; },
+      whenLive(f) { if (live) f(); else onLive.push(f); },
+      music(v) { want = v; if (live) seq(v); },
+      scene(id) { if (PROG[id]) scene = id; },
+      toggle() {
+        on = !on;
+        try { localStorage.setItem('jonb_sound', on ? '1' : '0'); } catch (e) {}
+        wake();
+        if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.03); }
+        if (live) seq(want && on);
+        if (on) api.nav('quiz');
+        return on;
+      },
+      /* effecten */
+      letter(i) { if (ok()) pluck(fx, ctx.currentTime, [57, 60, 62, 64, 67, 69, 72][i % 7] + 12, 0.3); },
+      reveal() {
+        if (!ok()) return;
+        const t = ctx.currentTime;
+        hiss(fx, t, 0.4, 0.35, 'bandpass', 500, 0.9, 5000);
+        [60, 67, 72, 76].forEach((m, i) => tone(fx, t + 0.05 + i * 0.03, N(m), 0.55, 'triangle', 0.2, { echo: 1 }));
+      },
+      hello() { if (ok()) [69, 72, 76].forEach((m, i) => pluck(fx, ctx.currentTime + i * 0.06, m + 12, 0.28)); },
+      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, snd: 84 }[id] || 76, 0.32); },
+      select() {
+        if (!ok()) return;
+        const t = ctx.currentTime;
+        hiss(fx, t, 0.5, 0.4, 'bandpass', 350, 0.9, 6000);
+        [60, 64, 67, 72, 76].forEach((m, i) => tone(fx, t + i * 0.045, N(m), 0.3, 'square', 0.12, { lp: 3000, echo: 1 }));
+      },
+      join() { if (ok()) { pluck(fx, ctx.currentTime, 84, 0.3); pluck(fx, ctx.currentTime + 0.09, 91, 0.3); } },
+      pause(p) { if (ctx && live) { try { p ? ctx.suspend() : ctx.resume(); } catch (e) {} } },
+    };
+    return api;
+  })();
+
+  function sndUi() {
+    sndBtn.textContent = SND.on ? '🔊' : '🔇';
+    sndBtn.classList.toggle('off', !SND.on);
+    sndHint.hidden = !(revealed && SND.on && !SND.live);
+  }
+  sndBtn.addEventListener('click', () => { SND.toggle(); sndUi(); });
+  // De eerste toets of tik zet het geluid aan (eerder mag het niet van de browser)
+  ['keydown', 'pointerdown', 'touchstart'].forEach((ev) => window.addEventListener(ev, () => SND.wake(), { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => SND.pause(document.hidden));
+
+  // Eerste bezoek: de letters springen erin (0,85 s). Kom je terug uit een spel, dan gaat het gordijn meteen omhoog.
   const back = ss('jonb_back');
   ss('jonb_back', null);
   ss('jonb_go', null);
   const start = cards.find((c) => c.dataset.id === back) || cards[0];
+  let revealed = false, last = start;
+  SND.wake();
+  sndUi();
   if (!back) {
     cur.classList.add('intro');
-    cur.querySelectorAll('i').forEach((el, i) => (el.style.animationDelay = i * 0.09 + 's'));
+    cur.querySelectorAll('i').forEach((el, i) => { el.style.animationDelay = i * 0.055 + 's'; setTimeout(() => { if (!revealed) SND.letter(i); }, i * 55 + 40); });
   }
-  function reveal() { cur.classList.add('up'); document.body.classList.add('ready'); start.focus({ preventScroll: true }); }
-  setTimeout(reveal, back ? 350 : 1500);
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    cur.classList.add('up'); document.body.classList.add('ready'); start.focus({ preventScroll: true });
+    SND.scene(start.dataset.id); SND.reveal(); SND.music(true);
+    if (!SND.live) SND.whenLive(() => { SND.hello(); sndUi(); });
+    sndUi();
+  }
+  setTimeout(reveal, back ? 220 : 850);
 
   // Een spel kiezen: de kleur van de kaart vult het scherm, het spel neemt het daar over.
   let going = false;
   function go(card) {
     if (going) return;
     going = true;
+    SND.select(); SND.music(false);
     ss('jonb_go', card.dataset.id);
     const r = card.getBoundingClientRect();
     const w = document.createElement('div');
@@ -266,21 +460,31 @@
   cards.forEach((c) => {
     c.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(c); });
     c.addEventListener('mouseenter', () => c.focus({ preventScroll: true }));
+    // de muziek kleurt mee met de gekozen kaart
+    c.addEventListener('focus', () => { if (!revealed) return; if (c !== last) SND.nav(c.dataset.id); last = c; SND.scene(c.dataset.id); });
   });
+  sndBtn.addEventListener('focus', () => SND.nav('snd'));
 
   // Afstandsbediening / toetsenbord
   let lastSmall = 'quiz';
   document.addEventListener('keydown', (e) => {
-    const i = cards.indexOf(document.activeElement);
-    // Music staat links over de hele hoogte, rechts ernaast staan Quiz en Escape onder elkaar
+    if (!revealed) { reveal(); e.preventDefault(); return; }   // een toets tijdens de intro: meteen door
+    const a = document.activeElement, i = cards.indexOf(a);
+    if (e.key === 'm' || e.key === 'M') { SND.toggle(); sndUi(); return; }
+    if (a === sndBtn) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); last.focus(); }
+      return;                                                   // OK op de knop zet het geluid aan of uit
+    }
+    // Music staat links over de hele hoogte, rechts ernaast staan Quiz en Escape onder elkaar; ▲ gaat naar de geluidsknop
     const id = i < 0 ? '' : cards[i].dataset.id;
-    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music' }, ArrowDown: { quiz: 'escape', music: 'quiz' }, ArrowUp: { escape: 'quiz' } }[e.key];
+    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music' }, ArrowDown: { quiz: 'escape', music: 'quiz' }, ArrowUp: { escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
     if (to) {
       e.preventDefault();
+      if (i >= 0 && to[id] === 'snd') { sndBtn.focus(); return; }
       const next = cards.find((c) => c.dataset.id === (i < 0 ? start.dataset.id : to[id]));
       if (next) { next.focus(); if (next.classList.contains('small')) lastSmall = next.dataset.id; }
     }
-    else if ((e.key === 'Enter' || e.key === 'Select') && i < 0) { start.focus(); e.preventDefault(); }
+    else if ((e.key === 'Enter' || e.key === 'Select') && i < 0) { last.focus(); e.preventDefault(); }
   });
 
   // Terug met de terug-knop van de browser: gordijn weg, kaart weer kiezen
@@ -292,34 +496,43 @@
     const b = ss('jonb_back');
     ss('jonb_back', null);
     (cards.find((c) => c.dataset.id === b) || start).focus({ preventScroll: true });
+    SND.wake(); SND.music(true);
+    joinPanel();
   });
 
-  // Eén keer scannen: QR-code naar het wachtscherm, en de telefoons laten weten dat de TV in het menu staat
+  // Eén keer scannen: QR-code naar het wachtscherm, en de telefoons laten weten dat de TV in het menu staat.
+  // jonb.js en de QR-bibliotheek laden na de pagina; elk roept zijn deel aan zodra het er is.
+  let room = '', inside = 0;
+  function drawQR() {
+    const q = document.getElementById('qr');
+    if (!room || !window.QRCode || q.dataset.room === room) return;
+    q.innerHTML = '';
+    try { new QRCode(q, { text: location.origin + '/join/?r=' + room, width: 512, height: 512, colorDark: '#0d0b1f', colorLight: '#fff8ec', correctLevel: QRCode.CorrectLevel.M }); q.dataset.room = room; } catch (e) { q.textContent = '📱'; }
+  }
   function joinPanel() {
-    if (!window.JONB) { document.getElementById('join').style.display = 'none'; return; }
+    if (!window.JONB) return;
     const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const here = document.getElementById('here');
-    const room = JONB.tv('menu', '', {
+    room = JONB.tv('menu', '', {
       here(list) {
+        if (list.length > inside) SND.join();
+        inside = list.length;
         here.innerHTML = list.length
           ? list.slice(0, 12).map((p) => `<span style="--c:${p.color || 'transparent'}"><i>${esc(p.avatar || '🙂')}</i>${esc(p.name)}</span>`).join('')
           : '<em>Nog niemand binnen</em>';
       },
     });
-    const url = location.origin + '/join/?r=' + room;
     document.getElementById('roomcode').textContent = room;
     document.getElementById('joinurl').textContent = location.host + '/join';
-    const q = document.getElementById('qr');
-    q.innerHTML = '';
-    try { new QRCode(q, { text: url, width: 512, height: 512, colorDark: '#0d0b1f', colorLight: '#fff8ec', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { q.textContent = '📱'; }
+    drawQR();
   }
-  joinPanel();
-  window.addEventListener('pageshow', (e) => { if (e.persisted) joinPanel(); });
 
   const clock = document.getElementById('clock');
   const tick = () => (clock.textContent = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' }));
   tick();
   setInterval(tick, 10000);
 </script>
+<script src="jonb.js" defer onload="joinPanel()" onerror="document.getElementById('join').style.display='none'"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async onload="drawQR()"></script>
 </body>
 </html>
