@@ -4,6 +4,7 @@
    - dezelfde overgang tussen het menu en een spel
    - één keer scannen: telefoons volgen de TV van spel naar spel (JONB.tv / JONB.phone)
    - één profiel (naam, poppetje, kleur) voor alle spellen (JONB.profile)
+   - de telefoon voelt levend: knoppen veren, tikjes, trillen, confetti (JONB.feel)
 
    Dit bestand staat als kopie in elk spel, zodat een spel ook los blijft werken.
    Het doet niets tot het spel JONB.init(...) aanroept. */
@@ -440,6 +441,7 @@
       clearInterval(hb);
       ss('jonb_auto', '1');
       ss('jonb_go', m.g === 'menu' ? 'home' : m.g);
+      feel.go();
       var d = curtain(LOOK[m.g === 'menu' ? 'home' : m.g], 'down');
       requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('in'); }); });
       setTimeout(function () { location.href = DEST[m.g](c); }, 480);
@@ -463,9 +465,187 @@
   /* kwam deze telefoon net via "volg de TV" binnen? Dan meteen meedoen zonder nog iets te tikken. */
   function auto() { var a = ss('jonb_auto') === '1'; ss('jonb_auto', null); return a; }
 
+  /* ---------- JONB.feel: de telefoon voelt levend ----------
+     Eén keer JONB.feel.on() en elke knop op de telefoon geeft antwoord: hij veert in, er komt
+     een rimpel onder je vinger, een tikje geluid en (op Android) een korte tril.
+     Daarnaast momenten die een spel zelf aanroept: ok(), bad(), turn(), pick(), win(), hello(),
+     toast(tekst) en enter(element) voor een scherm dat binnenkomt.
+     Geluid en trillen kunnen uit met JONB.feel.set(false); dat wordt onthouden (jonb_feel). */
+  var feel = (function () {
+    var started = false, ctx = null, out = null, lang = 'nl';
+    var enabled = ls('jonb_feel') !== '0';
+    var canScale = !!(window.CSS && CSS.supports && CSS.supports('scale', '1'));
+    var FCSS = [
+      '.jb-rip{position:fixed;z-index:2147483600;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.38);animation:jb-rip .5s ease-out forwards}',
+      '@keyframes jb-rip{from{transform:scale(.4);opacity:.9}to{transform:scale(7);opacity:0}}',
+      '.jb-flash{position:fixed;inset:0;z-index:2147483500;pointer-events:none;animation:jb-flash .5s ease-out forwards}',
+      '@keyframes jb-flash{from{opacity:.42}to{opacity:0}}',
+      '.jb-p{position:fixed;z-index:2147483550;pointer-events:none;left:0;top:0;will-change:transform,opacity;line-height:1}',
+      '.jb-toast{position:fixed;z-index:2147483640;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-160%);width:max-content;max-width:92vw;padding:.7em 1.2em;border-radius:99px;pointer-events:none;' +
+        'font:800 17px/1.2 ' + FONT + ';color:#17133a;background:#fff8ec;box-shadow:0 .6em 2em rgba(0,0,0,.45);text-align:center;transition:transform .32s cubic-bezier(.2,1.5,.4,1)}',
+      '.jb-toast.in{transform:translate(-50%,0)}',
+      '.jb-toast.ok{background:#3ddc97}.jb-toast.bad{background:#ff8b9c}.jb-toast.turn{background:#ffd23f}',
+      '@media (prefers-reduced-motion:reduce){.jb-rip,.jb-p{display:none}}'
+    ].join('');
+    var WORDS = {
+      nl: {
+        ok: ['Lekker bezig{n}! 🎉', 'Bam! Raak 🎯', 'Mooi zo{n}! 🙌', 'Kijk eens aan ✨', 'Topper{n}! 💪'],
+        bad: ['Net niet… 😅', 'Oei, volgende keer beter 🙈', 'Dat was hem niet 🤷', 'Geen paniek{n} 😌'],
+        turn: ['Hup{n}, jij bent! 👉', 'Jouw beurt{n} ⏰', 'Aan jou{n}! 🎬'],
+        win: ['Gewonnen{n}! 🏆', 'Kampioen{n}! 👑'],
+        hello: ['Welkom{n}! 👋', 'Daar is{n}! 🎈', 'Hoi{n}! Fijn dat je er bent 😄']
+      },
+      en: {
+        ok: ['Nice one{n}! 🎉', 'Boom! Nailed it 🎯', 'Well done{n}! 🙌', 'Look at you ✨'],
+        bad: ['So close… 😅', 'Oops, next time 🙈', 'Not that one 🤷', 'No worries{n} 😌'],
+        turn: ['You are up{n}! 👉', 'Your turn{n} ⏰'],
+        win: ['You win{n}! 🏆', 'Champion{n}! 👑'],
+        hello: ['Welcome{n}! 👋', 'Hi{n}! Good to see you 😄']
+      }
+    };
+    function word(k) {
+      var l = WORDS[lang] || WORDS.nl, a = l[k] || [], p = profile(), n = p && p.name ? ' ' + p.name : '';
+      return (a[Math.floor(Math.random() * a.length)] || '').replace('{n}', n);
+    }
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+    /* geluid: ter plekke gemaakt, geen bestanden. gesture=true mag het geluid aanzetten (eerste tik). */
+    function ac(gesture) {
+      if (!enabled) return null;
+      try {
+        if (!ctx) {
+          if (!gesture) return null;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+          out = ctx.createGain(); out.gain.value = 0.5; out.connect(ctx.destination);
+        }
+        if (ctx.state !== 'running') { if (!gesture) return null; ctx.resume(); }
+      } catch (e) { return null; }
+      return ctx;
+    }
+    function note(c, t, f, dur, type, vol, to) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.03);
+    }
+    var TUNES = {
+      tap: function (c, t) { note(c, t, 720, 0.06, 'triangle', 0.5, 430); },
+      pick: function (c, t) { note(c, t, 660, 0.08, 'triangle', 0.5); note(c, t + 0.07, 990, 0.12, 'triangle', 0.5); },
+      ok: function (c, t) { [523, 659, 784, 1047].forEach(function (f, i) { note(c, t + i * 0.075, f, 0.2, 'triangle', 0.5); }); },
+      bad: function (c, t) { note(c, t, 220, 0.3, 'sawtooth', 0.22, 120); note(c, t + 0.02, 165, 0.3, 'sine', 0.4, 90); },
+      turn: function (c, t) { note(c, t, 784, 0.16, 'triangle', 0.55); note(c, t + 0.14, 1047, 0.3, 'triangle', 0.55); },
+      win: function (c, t) { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { note(c, t + i * 0.1, f, i === 6 ? 0.6 : 0.16, 'triangle', 0.5); }); },
+      hello: function (c, t) { note(c, t, 659, 0.1, 'triangle', 0.45); note(c, t + 0.09, 880, 0.18, 'triangle', 0.45); },
+      go: function (c, t) { note(c, t, 392, 0.35, 'triangle', 0.4, 1175); }
+    };
+    function snd(k, gesture) { var c = ac(gesture); if (c && TUNES[k]) { try { TUNES[k](c, c.currentTime + 0.005); } catch (e) {} } }
+    function vib(p) { if (!enabled) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+    /* beeld */
+    function add(cls, css) { var d = document.createElement('div'); d.className = cls; if (css) d.style.cssText = css; document.body.appendChild(d); return d; }
+    function ripple(x, y) { if (calm) return; var r = add('jb-rip', 'left:' + x + 'px;top:' + y + 'px'); setTimeout(function () { r.remove(); }, 520); }
+    function flash(color) { if (calm) return; var f = add('jb-flash', 'background:' + color); setTimeout(function () { f.remove(); }, 520); }
+    function shake() {
+      if (calm || !canScale || !document.body.animate) return;
+      try { document.body.animate([{ translate: '0' }, { translate: '-9px' }, { translate: '8px' }, { translate: '-6px' }, { translate: '4px' }, { translate: '0' }], { duration: 340, easing: 'ease-out' }); } catch (e) {}
+    }
+    var CONF = ['#ff4f8b', '#ffb627', '#3ddc97', '#4cc9f0', '#9b7bff', '#fff8ec'];
+    function burst(o) {
+      o = o || {};
+      if (calm || !document.body.animate) return;
+      var W = innerWidth, H = innerHeight, n = o.n || 26, x = o.x == null ? W / 2 : o.x, y = o.y == null ? H * 0.34 : o.y, i;
+      for (i = 0; i < n; i++) (function (i) {
+        var e = o.emoji && i % 3 === 0, p = add('jb-p');
+        if (e) { p.textContent = o.emoji[i % o.emoji.length]; p.style.fontSize = 18 + Math.random() * 16 + 'px'; }
+        else { var s = 6 + Math.random() * 7; p.style.cssText = 'width:' + s + 'px;height:' + s * (0.5 + Math.random()) + 'px;border-radius:' + (i % 4 ? 2 : 50) + 'px;background:' + CONF[i % CONF.length]; }
+        var a = Math.random() * Math.PI * 2, v = (o.power || 1) * (90 + Math.random() * 190), dx = Math.cos(a) * v, dy = Math.sin(a) * v - 120, fall = 140 + Math.random() * 220, rot = (Math.random() * 720 - 360) + 'deg';
+        var an = p.animate([
+          { transform: 'translate(' + x + 'px,' + y + 'px) rotate(0deg) scale(.4)', opacity: 1 },
+          { transform: 'translate(' + (x + dx) + 'px,' + (y + dy) + 'px) rotate(' + rot + ') scale(1)', opacity: 1, offset: 0.45, easing: 'ease-in' },
+          { transform: 'translate(' + (x + dx * 1.25) + 'px,' + (y + dy + fall) + 'px) rotate(' + rot + ') scale(.9)', opacity: 0 }
+        ], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.1,.7,.3,1)' });
+        an.onfinish = an.oncancel = function () { p.remove(); };
+      })(i);
+    }
+    var toastEl = null, toastT = 0;
+    function toast(text, kind) {
+      if (!text) return;
+      style();
+      if (!toastEl) toastEl = add('jb-toast');
+      toastEl.className = 'jb-toast ' + (kind || '');
+      toastEl.textContent = text;
+      void toastEl.offsetWidth; toastEl.classList.add('in');
+      clearTimeout(toastT);
+      toastT = setTimeout(function () { if (toastEl) toastEl.classList.remove('in'); }, 1900);
+    }
+    /* een scherm komt binnen: de blokken schuiven één voor één omhoog */
+    function enter(root) {
+      if (calm || !root || !root.animate || !canScale) return;
+      var kids = root.children, n = Math.min(kids.length, 10), i;
+      for (i = 0; i < n; i++) {
+        try { kids[i].animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: i * 35, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }); } catch (e) {}
+      }
+    }
+
+    /* elke knop geeft antwoord */
+    var TAP = 'button,a[href],[role="button"],[data-tap],label,summary,.opt';
+    var down = null, anim = null;
+    function release() {
+      if (!down) return;
+      var el = down; down = null;
+      try { if (anim) anim.cancel(); if (canScale && el.animate && el.isConnected && !calm) el.animate([{ scale: '.94' }, { scale: '1.05' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); } catch (e) {}
+      anim = null;
+    }
+    function onDown(e) {
+      var el = e.target && e.target.closest ? e.target.closest(TAP) : null;
+      if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || el.closest('.jb-ov')) return;
+      release();
+      down = el;
+      try { if (canScale && el.animate && !calm) anim = el.animate([{ scale: '1' }, { scale: '.94' }], { duration: 90, fill: 'forwards', easing: 'ease-out' }); } catch (x) {}
+      ripple(e.clientX, e.clientY);
+      snd('tap', true);
+      vib(8);
+    }
+    var styled = false;
+    function style() { if (styled) return; styled = true; var s = document.createElement('style'); s.textContent = FCSS; document.head.appendChild(s); }
+    function on(o) {
+      if (o && o.lang) lang = o.lang === 'en' ? 'en' : 'nl';
+      if (started) return api;
+      started = true;
+      style();
+      window.addEventListener('pointerdown', onDown, { capture: true, passive: true });
+      ['pointerup', 'pointercancel', 'blur'].forEach(function (ev) { window.addEventListener(ev, release, { capture: true, passive: true }); });
+      return api;
+    }
+    function moment(k, msg, look) {
+      style();
+      snd(k); look();
+      if (msg !== '' && msg !== false) toast(msg == null || msg === true ? word(k) : msg, k);
+    }
+    var api = {
+      on: on,
+      lang: function (l) { lang = l === 'en' ? 'en' : 'nl'; },
+      enabled: function () { return enabled; },
+      set: function (v) { enabled = !!v; ls('jonb_feel', enabled ? '1' : '0'); if (enabled) { snd('pick', true); vib(20); } return enabled; },
+      tap: function () { snd('tap', true); vib(8); },
+      pick: function (msg) { moment('pick', msg == null ? '' : msg, function () { vib(25); }); },
+      ok: function (msg) { moment('ok', msg, function () { vib([30, 50, 40]); flash('#3ddc97'); burst({}); }); },
+      bad: function (msg) { moment('bad', msg, function () { vib(170); flash('#ff4f6d'); shake(); }); },
+      turn: function (msg) { moment('turn', msg, function () { vib([80, 50, 80]); flash('#ffd23f'); }); },
+      win: function (msg) { moment('win', msg, function () { vib([60, 60, 60, 60, 220]); burst({ n: 44, power: 1.4, emoji: ['🎉', '🏆', '⭐'] }); setTimeout(function () { burst({ n: 30, y: innerHeight * 0.5 }); }, 350); }); },
+      hello: function (msg) { moment('hello', msg, function () { vib(30); burst({ n: 14, emoji: ['👋', '✨'] }); }); },
+      go: function () { snd('go'); vib(40); },
+      toast: toast, burst: burst, enter: enter, word: word
+    };
+    return api;
+  })();
+
   window.JONB = {
     init: init, arrive: arrive, leave: leave, menu: menu, close: close, confirmHome: confirmHome,
     homeItem: homeItem, chip: chip, isOpen: function () { return !!open; }, LOOK: LOOK,
-    room: room, setRoom: setRoom, profile: profile, tv: tv, phone: phone, auto: auto, AVATARS: AVATARS, COLORS: COLORS
+    room: room, setRoom: setRoom, profile: profile, tv: tv, phone: phone, auto: auto, AVATARS: AVATARS, COLORS: COLORS, feel: feel
   };
 })();

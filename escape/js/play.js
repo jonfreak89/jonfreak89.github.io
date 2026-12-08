@@ -23,6 +23,9 @@
   let code = (params.get('c') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   let follow = null;
   if (J) try { follow = J.phone('escape', code); } catch (e) {}
+  // de telefoon voelt levend: knoppen veren, tikjes, trillen, confetti (JONB.feel)
+  const F = J && J.feel ? J.feel.on() : null;
+  let seen = '';
 
   let client = null, view = null, viewAt = 0, status = 'idle', key = '', full = false, editing = false, lastFx = 0, hintArm = 0, knobT = 0, knobTouch = 0;
   const screen = $('#screen');
@@ -153,6 +156,16 @@
     const k = [v.phase, v.stage, v.type, v.solved, v.paused, me.gm, v.hint, v.hintsLeft, (v.clues || []).map((c) => c.t).join(','), v.ctl && v.ctl.mine ? JSON.stringify(v.ctl.mine) : '', v.count, v.gmName, me.name, me.avatar].join('|');
     if (k !== key) {
       key = k; hintArm = 0;
+      // een nieuw moment in het spel: laat het voelen
+      const now = [v.phase, v.stage, !!v.solved].join('|'), fresh = now !== seen && seen !== '';
+      if (F && now !== seen) setTimeout(() => F.enter(screen), 0);
+      if (F && fresh) {
+        const e = v.end || {};
+        if (v.phase === 'end') e.won ? F.win() : F.bad('');
+        else if (v.phase === 'play' && v.solved) F.ok();
+        else if (v.phase === 'play' || v.phase === 'intro') F.pick('');
+      }
+      seen = now;
       if (v.phase === 'lobby') {
         screen.innerHTML = `<div class="bar"><div class="logo">Tijd<b>scheur</b></div></div><div class="center"><div class="ava" style="--c:${esc(me.color || '')}">${esc(me.avatar || '🙂')}</div><h1>${esc(me.name)}</h1>
           <p>Je bent binnen. ${v.count} ${v.count === 1 ? 'schoonmaker' : 'schoonmakers'} in het lab.</p>
@@ -184,8 +197,8 @@
       const first = lastFx === 0;
       lastFx = v.fx.n;
       if (!first) {
-        if (v.fx.k === 'wrong') { document.body.classList.remove('bad'); void document.body.offsetWidth; document.body.classList.add('bad'); try { navigator.vibrate && navigator.vibrate([80, 40, 80]); } catch (e) {} const i = $('#in'); if (i) i.value = ''; }
-        if (v.fx.k === 'ok') try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+        if (v.fx.k === 'wrong') { document.body.classList.remove('bad'); void document.body.offsetWidth; document.body.classList.add('bad'); if (F) F.bad(); else try { navigator.vibrate && navigator.vibrate([80, 40, 80]); } catch (e) {} const i = $('#in'); if (i) i.value = ''; }
+        if (v.fx.k === 'ok' && !F) try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
       }
     }
     tick();

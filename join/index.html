@@ -30,10 +30,11 @@
   input.code{text-align:center;letter-spacing:.4em;text-transform:uppercase;font-size:1.8rem}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
   .grid button{all:unset;box-sizing:border-box;aspect-ratio:1;display:grid;place-items:center;font-size:1.7rem;border-radius:14px;background:var(--ink2);border:2px solid transparent;cursor:pointer}
-  .grid button.on{background:var(--text);border-color:var(--amber);transform:scale(1.08)}
+  .grid button.on{background:var(--text);border-color:var(--amber);transform:scale(1.08);animation:pick .35s cubic-bezier(.2,1.8,.4,1)}
+  @keyframes pick{from{transform:scale(.7) rotate(-12deg)}}
   .cols{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
   .cols button{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:50%;border:3px solid transparent;cursor:pointer}
-  .cols button.on{border-color:var(--text);transform:scale(1.12)}
+  .cols button.on{border-color:var(--text);transform:scale(1.12);animation:pick .35s cubic-bezier(.2,1.8,.4,1)}
   .btn{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;font:800 1.25rem var(--font);color:var(--ink2);background:var(--text);border-radius:99px;padding:16px;cursor:pointer;margin-top:8px}
   .btn:active{transform:scale(.98)}
   .link{all:unset;color:var(--muted);font-weight:700;text-decoration:underline;cursor:pointer;text-align:center;padding:8px}
@@ -41,6 +42,11 @@
   .me{margin:auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
   .ava{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:76px;background:var(--ink3);border:6px solid var(--c,var(--line));animation:bob 2.4s ease-in-out infinite alternate}
   @keyframes bob{to{transform:translateY(-8px)}}
+  .ava{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+  .who{display:flex;align-items:center;gap:14px}
+  .who input{flex:1;min-width:0}
+  .pre{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:var(--ink3);border:4px solid var(--c,var(--line));transition:border-color .2s}
+  .pre.pop{animation:pick .35s cubic-bezier(.2,1.8,.4,1)}
   .name{font-weight:800;font-size:2rem;letter-spacing:-.03em}
   .state{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--muted);background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:8px 16px}
   .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);animation:blink 1s ease-in-out infinite alternate}
@@ -67,6 +73,10 @@
   if (q.get('r')) JONB.setRoom(q.get('r'));
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
 
+  // de telefoon voelt levend (JONB.feel); met een oude jonb.js in het geheugen van de browser doet dit gewoon niets
+  const nop = () => false;
+  const FE = JONB.feel || { on: nop, enter: nop, hello: nop, bad: nop, pick: nop, tap: nop, burst: nop, set: nop, enabled: nop };
+
   let follow = null;
   let editing = false;
 
@@ -74,7 +84,7 @@
     app.innerHTML = `${mark}<h1>Welke TV?</h1><p>Typ de code van 4 letters die op de TV bij "Speel mee" staat.</p>
       <input class="code" id="room" maxlength="4" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="····">
       <div class="err">${esc(msg || '')}</div><button class="btn" id="go">Verder</button>`;
-    const go = () => { if (JONB.setRoom(document.getElementById('room').value.trim())) render(); else askRoom('Dat is geen code van 4 letters.'); };
+    const go = () => { if (JONB.setRoom(document.getElementById('room').value.trim())) render(); else { askRoom('Dat is geen code van 4 letters.'); FE.bad(''); } };
     document.getElementById('go').onclick = go;
     document.getElementById('room').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   }
@@ -83,25 +93,29 @@
     const p = JONB.profile() || {};
     const ui = { avatar: p.avatar || JONB.AVATARS[Math.floor(Math.random() * JONB.AVATARS.length)], color: p.color || JONB.COLORS[Math.floor(Math.random() * JONB.COLORS.length)] };
     app.innerHTML = `${mark}<h1>Wie ben jij?</h1><p>Eén keer invullen, daarna kennen alle spellen je.</p>
-      <input id="name" maxlength="14" placeholder="Je naam" value="${esc(p.name || '')}" autocomplete="nickname">
+      <div class="who"><div class="pre" id="pre"></div><input id="name" maxlength="14" placeholder="Je naam" value="${esc(p.name || '')}" autocomplete="nickname"></div>
       <div class="label">Kies je poppetje</div>
       <div class="grid">${JONB.AVATARS.map((a) => `<button data-av="${a}">${a}</button>`).join('')}</div>
       <div class="label">Kies je kleur</div>
       <div class="cols">${JONB.COLORS.map((c) => `<button data-col="${c}" style="background:${c}" aria-label="kleur"></button>`).join('')}</div>
       <div class="err" id="err"></div><button class="btn" id="go">Klaar</button>`;
-    const paint = () => {
+    const paint = (pop) => {
+      const pre = document.getElementById('pre');
+      pre.textContent = ui.avatar; pre.style.setProperty('--c', ui.color);
+      if (pop) { pre.classList.remove('pop'); void pre.offsetWidth; pre.classList.add('pop'); }
       app.querySelectorAll('[data-av]').forEach((b) => b.classList.toggle('on', b.dataset.av === ui.avatar));
       app.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('on', b.dataset.col === ui.color));
     };
-    app.querySelectorAll('[data-av]').forEach((b) => (b.onclick = () => { ui.avatar = b.dataset.av; paint(); }));
-    app.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { ui.color = b.dataset.col; paint(); }));
+    app.querySelectorAll('[data-av]').forEach((b) => (b.onclick = () => { ui.avatar = b.dataset.av; paint(true); }));
+    app.querySelectorAll('[data-col]').forEach((b) => (b.onclick = () => { ui.color = b.dataset.col; paint(true); }));
     paint();
     const go = () => {
       const name = document.getElementById('name').value.trim();
-      if (!name) { document.getElementById('err').textContent = 'Vul eerst je naam in.'; return document.getElementById('name').focus(); }
+      if (!name) { document.getElementById('err').textContent = 'Vul eerst je naam in.'; FE.bad(''); return document.getElementById('name').focus(); }
       JONB.profile({ name, avatar: ui.avatar, color: ui.color });
       editing = false;
       render();
+      FE.hello();
     };
     document.getElementById('go').onclick = go;
     document.getElementById('name').onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -114,8 +128,21 @@
         <div class="name">${esc(p.name)}</div>
         <div class="state" id="state"><span class="dot"></span><span id="statetxt">Verbinden met de TV…</span></div>
         <p id="tip">Kies een spel op de TV.<br>Je telefoon gaat vanzelf mee.</p>
-        <button class="link" id="edit">Naam of poppetje wijzigen</button></div>
+        <button class="link" id="edit">Naam of poppetje wijzigen</button>
+        <button class="link" id="feel" style="padding-top:0"></button></div>
       <p class="foot">TV <b>${esc(JONB.room())}</b> · <button class="link" id="other" style="padding:0">andere TV</button><br>Gebeurt er niks? Scan dan de QR-code in het spel zelf.</p>`;
+    // tik op je poppetje: iets te doen tijdens het wachten
+    const ava = app.querySelector('.ava');
+    ava.onclick = () => {
+      const r = ava.getBoundingClientRect();
+      FE.tap();
+      FE.burst({ n: 12, x: r.left + r.width / 2, y: r.top + r.height / 2, emoji: [p.avatar || '🙂'] });
+      try { ava.animate([{ rotate: '0deg', scale: '1' }, { rotate: '200deg', scale: '1.2' }, { rotate: '360deg', scale: '1' }], { duration: 500, easing: 'cubic-bezier(.3,1.4,.5,1)' }); } catch (e) {}
+    };
+    const fb = document.getElementById('feel');
+    const fpaint = () => (fb.textContent = FE.enabled() ? '🔔 Geluid en trillen: aan' : '🔕 Geluid en trillen: uit');
+    fb.onclick = () => { FE.set(!FE.enabled()); fpaint(); };
+    fpaint();
     document.getElementById('edit').onclick = () => { editing = true; if (follow) { follow.close(); follow = null; } render(); };
     document.getElementById('other').onclick = () => { if (follow) { follow.close(); follow = null; } askRoom(); };
     // pas volgen als je profiel klaar is, anders word je meegenomen voor je een naam hebt
@@ -124,6 +151,7 @@
         state(up) {
           const s = document.getElementById('state');
           if (!s) return;
+          if (up && !s.classList.contains('ok')) FE.pick('');
           s.classList.toggle('ok', up);
           document.getElementById('statetxt').textContent = up ? 'Je bent binnen' : 'Verbinden met de TV…';
         },
@@ -133,10 +161,12 @@
   }
 
   function render() {
-    if (!JONB.room()) return askRoom();
-    if (editing || !JONB.profile()) return form();
-    waiting();
+    if (!JONB.room()) askRoom();
+    else if (editing || !JONB.profile()) form();
+    else waiting();
+    FE.enter(app);
   }
+  FE.on();
   render();
 })();
 </script>

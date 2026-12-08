@@ -26,6 +26,10 @@ Het TV-menu van jonb.be. De spellen zelf staan in hun eigen repo en draaien onde
 - Het muziekje is één lus van 4 maten (116 bpm) met drie sferen: Music (disco), Quiz (speels) en Escape (tikkende klok). De sfeer volgt de gekozen kaart. Noten staan in `PROG`, `LEAD` en `play()`.
 - Browsers laten pas geluid toe na de eerste toets of tik; tot dan staat onderaan een hint. Geluid uit/aan: de 🔊-knop rechtsboven (▲ vanaf Music of Quiz, dan OK) of toets M. De keuze wordt onthouden (`jonb_sound`).
 
+## De telefoon voelt levend (JONB.feel)
+
+Zit in `jonb.js`, dus in elk spel hetzelfde. `JONB.feel.on()` op de telefoonpagina en elke knop veert in, geeft een rimpel, een tikje geluid en (op Android) een korte tril. Een spel roept zelf de momenten aan: `ok()` (goed: confetti), `bad()` (fout: schudden), `turn()` (jouw beurt), `pick()` (antwoord binnen), `win()`, `hello()`, `toast(tekst)` en `enter(element)` voor een scherm dat binnenschuift. Geef `''` mee om geen tekstballon te tonen. Geluid en trillen kunnen uit op het wachtscherm (`/join/`); dat wordt onthouden (`jonb_feel`). iPhones kunnen niet trillen vanuit een website.
+
 ## Eén keer scannen
 
 1. Het menu maakt per avond een kamercode van 4 letters en toont een QR-code naar `/join/?r=CODE`.
