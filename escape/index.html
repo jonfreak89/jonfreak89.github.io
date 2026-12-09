@@ -35,7 +35,18 @@
   </div>
   <div id="overlay" hidden><div><h2>⏸️ Pauze</h2><p>De scheur wacht even mee. Druk op OK op de afstandsbediening, of hervat op de telefoon van de spelleider 👑.</p></div></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- De QR-bibliotheek komt van een andere server en mag het spel niet tegenhouden: ze laadt op de achtergrond, met een tweede adres als het eerste niet antwoordt. -->
+  <script>
+    (function () {
+      var urls = ['https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js', 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'];
+      (function load(i) {
+        var s = document.createElement('script'); s.async = true; s.src = urls[i];
+        s.onload = function () { try { window.ESC_QR && window.ESC_QR(); } catch (e) {} };
+        s.onerror = function () { if (i + 1 < urls.length) load(i + 1); };
+        document.head.appendChild(s);
+      })(0);
+    })();
+  </script>
   <script src="js/net.js"></script>
   <script src="js/game.js"></script>
   <script src="js/tv.js"></script>

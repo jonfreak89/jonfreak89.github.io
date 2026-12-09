@@ -113,6 +113,9 @@
     try { new window.QRCode(el, { text: joinUrl() + (jonbRoom ? '&j=' + jonbRoom : ''), width: 512, height: 512, colorDark: '#06141a', colorLight: '#eafff8', correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
   }
 
+  // de QR-bibliotheek laadt op de achtergrond (zie index.html); is ze er, dan tekenen we de code alsnog
+  window.ESC_QR = () => qr($('#qr'));
+
   const noteCol = (id) => ESC.COLS.find((c) => c.id === id).hex;
   function stageHTML(v) {
     const S = v.S, st = v.st;
