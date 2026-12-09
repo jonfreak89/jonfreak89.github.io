@@ -470,9 +470,10 @@
      een rimpel onder je vinger, een tikje geluid en (op Android) een korte tril.
      Daarnaast momenten die een spel zelf aanroept: ok(), bad(), turn(), pick(), win(), hello(),
      toast(tekst) en enter(element) voor een scherm dat binnenkomt.
-     Geluid en trillen kunnen uit met JONB.feel.set(false); dat wordt onthouden (jonb_feel). */
+     Geluid en trillen kunnen uit met JONB.feel.set(false); dat wordt onthouden (jonb_feel).
+     JONB.feel.on({ sound: false }) houdt de telefoon op die pagina helemaal stil (Music). */
   var feel = (function () {
-    var started = false, ctx = null, out = null, lang = 'nl';
+    var started = false, ctx = null, out = null, lang = 'nl', silent = false;
     var enabled = ls('jonb_feel') !== '0';
     var canScale = !!(window.CSS && CSS.supports && CSS.supports('scale', '1'));
     var FCSS = [
@@ -541,7 +542,7 @@
       hello: function (c, t) { note(c, t, 659, 0.1, 'triangle', 0.45); note(c, t + 0.09, 880, 0.18, 'triangle', 0.45); },
       go: function (c, t) { note(c, t, 392, 0.35, 'triangle', 0.4, 1175); }
     };
-    function snd(k, gesture) { var c = ac(gesture); if (c && TUNES[k]) { try { TUNES[k](c, c.currentTime + 0.005); } catch (e) {} } }
+    function snd(k, gesture) { if (silent) return; var c = ac(gesture); if (c && TUNES[k]) { try { TUNES[k](c, c.currentTime + 0.005); } catch (e) {} } }
     function vib(p) { if (!enabled) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
     /* beeld */
@@ -613,6 +614,7 @@
     function style() { if (styled) return; styled = true; var s = document.createElement('style'); s.textContent = FCSS; document.head.appendChild(s); }
     function on(o) {
       if (o && o.lang) lang = o.lang === 'en' ? 'en' : 'nl';
+      if (o && o.sound === false) silent = true;   // bv. Music: de telefoon blijft stil zodat je de liedjes zuiver hoort (trillen en beeld blijven)
       if (started) return api;
       started = true;
       style();

@@ -263,12 +263,14 @@
       comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.16;
       master = ctx.createGain(); master.gain.value = on ? 0.9 : 0;
       master.connect(comp); comp.connect(ctx.destination);
-      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(master);
+      // het muziekje gaat door een filter dat de scherpe hoge tonen wegneemt
+      const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 2600; soft.Q.value = 0.5; soft.connect(master);
+      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(soft);
       fx = ctx.createGain(); fx.gain.value = 0.9; fx.connect(master);
       const d = ctx.createDelay(1), fb = ctx.createGain();
       d.delayTime.value = S16 * 3; fb.gain.value = 0.32;
       echo = ctx.createGain(); echo.gain.value = 0.35;
-      echo.connect(d); d.connect(fb); fb.connect(d); d.connect(master);
+      echo.connect(d); d.connect(fb); fb.connect(d); d.connect(soft);
       const n = (ctx.sampleRate * 0.5) | 0;
       noise = ctx.createBuffer(1, n, ctx.sampleRate);
       const ch = noise.getChannelData(0);
@@ -319,7 +321,7 @@
     const bass = (t, m, d) => tone(mus, t, N(m), d, 'sawtooth', 0.5, { lp: 560 });
     const stab = (t, ch) => ch.forEach((m) => tone(mus, t, N(m), 0.16, 'sawtooth', 0.1, { lp: 2100 }));
     const lead = (t, m) => tone(mus, t, N(m), 0.2, 'square', 0.11, { lp: 2600, echo: 1 });
-    const pluck = (out, t, m, v) => { tone(out, t, N(m), 0.24, 'triangle', v, { echo: out === mus }); tone(out, t, N(m) * 2, 0.07, 'sine', v * 0.5); };
+    const pluck = (out, t, m, v) => { tone(out, t, N(m), 0.24, 'triangle', v, { echo: out === mus }); if (out !== mus) tone(out, t, N(m) * 2, 0.07, 'sine', v * 0.35); };
 
     /* het muziekje: één lus van 4 maten, drie sferen die naadloos in elkaar overgaan */
     const PROG = {
@@ -327,7 +329,7 @@
       quiz: [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [59, 62, 67]]],
       escape: [[45, [57, 60, 64]], [45, [57, 60, 64]], [41, [57, 60, 65]], [40, [56, 59, 64]]],
     };
-    const LEAD = [{ 0: 76, 3: 74, 6: 72, 8: 69, 12: 72, 14: 74 }, { 0: 72, 6: 69, 8: 72, 12: 76 }, { 0: 79, 3: 76, 6: 74, 8: 72, 12: 74, 14: 76 }, { 0: 74, 4: 71, 8: 74, 12: 79, 14: 76 }];
+    const LEAD = [{ 0: 64, 3: 62, 6: 60, 8: 57, 12: 60, 14: 62 }, { 0: 60, 6: 57, 8: 60, 12: 64 }, { 0: 67, 3: 64, 6: 62, 8: 60, 12: 62, 14: 64 }, { 0: 62, 4: 59, 8: 62, 12: 67, 14: 64 }];   // een octaaf lager dan eerst: geen schelle noten
     function play(st, t) {
       const bar = st >> 4, s = st & 15, root = PROG[scene][bar][0], ch = PROG[scene][bar][1];
       if (scene === 'music') {          // disco: vier op de vloer, springende bas
@@ -343,13 +345,13 @@
         if (s === 4 || s === 12) hiss(mus, t, 0.05, 0.3, 'bandpass', 2600, 2);
         if (s % 4 === 2) hat(t, 0.08, 0.03);
         if (s % 4 === 0) tone(mus, t, N(root + (s % 8 ? 7 : 0)), 0.24, 'triangle', 0.6);
-        if (s % 2 === 0) pluck(mus, t, ch[[0, 1, 2, 1, 0, 2, 1, 2][s / 2]] + 12, 0.3);
-        if (bar === 3 && s >= 12 && s < 15) pluck(mus, t, [74, 76, 79][s - 12] + 12, 0.2);
+        if (s % 2 === 0) pluck(mus, t, ch[[0, 1, 2, 1, 0, 2, 1, 2][s / 2]], 0.34);
+        if (bar === 3 && s >= 12 && s < 15) pluck(mus, t, [74, 76, 79][s - 12], 0.22);
       } else {                          // escape: tikkende klok, lage dreun, koele noten
         if (s === 0) { kick(t, 0.8); tone(mus, t, N(root), S16 * 15, 'sawtooth', 0.3, { lp: 300, a: 0.3 }); }
         if (s === 3) kick(t, 0.4);
-        if (s % 4 === 0) tone(mus, t, (s / 4) % 2 ? 1900 : 2400, 0.035, 'square', 0.09);
-        if (s % 2 === 0) tone(mus, t, N(ch[[0, 1, 2, 1, 0, 1, 2, 1][s / 2]] + 12), 0.3, 'sine', 0.2, { echo: 1 });
+        if (s % 4 === 0) tone(mus, t, (s / 4) % 2 ? 900 : 1200, 0.035, 'square', 0.09);
+        if (s % 2 === 0) tone(mus, t, N(ch[[0, 1, 2, 1, 0, 1, 2, 1][s / 2]]), 0.3, 'sine', 0.24, { echo: 1 });
       }
     }
     function pump() {
