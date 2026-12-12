@@ -44,3 +44,10 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 1. Kaart toevoegen in `index.html` (`<a class="card" href="..." data-id="..." data-name="...">`).
 2. In `jonb.js`: een kleur bij `LOOK` en een adres bij `DEST`.
 3. In het spel: `jonb.js` laden, op de TV `JONB.init(...)` en `JONB.tv(id, code)`, op de telefoon `JONB.phone(id, code)` en `JONB.profile()`.
+
+## Café (één gsm, de hele tafel)
+
+- Kaart **Café** in het menu, en kort adres `jonb.be/cafe` (stuurt door naar `/GN/cafe.html`).
+- Op de tv toont OK een QR-code: je speelt het op één gsm die je rondgeeft. Met muis of vinger ga je er meteen heen.
+- Gebruikt de vragen van Game Night (quiz, Wie van ons, Liever, Hoe goed ken je) plus nieuwe vragen in `GN/data/cafe.js`
+  (leer elkaar kennen, diep, ik heb nog nooit, liever, intiem 18+ alleen bij Stout).

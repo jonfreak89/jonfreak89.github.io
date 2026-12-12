@@ -69,9 +69,9 @@
   .snd:focus{border-color:var(--text);background:rgba(255,255,255,.2);transform:scale(1.08)}
   .snd.off{opacity:.55}
   .clock{color:var(--muted);font-weight:500;font-size:clamp(1.2rem,2vw,2rem);font-variant-numeric:tabular-nums}
-  main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.5fr 1fr .8fr;grid-template-rows:1fr 1fr;gap:2.4vh 2.4vw;padding:4vh 4vw 6vh}
-  .card.music{grid-row:1 / span 2}
-  .join{grid-column:3;grid-row:1 / span 2}
+  main{position:relative;z-index:2;height:calc(100vh - 14vh);display:grid;grid-template-columns:1.5fr 1fr .8fr;grid-template-rows:1fr 1fr auto;gap:2.4vh 2.4vw;padding:4vh 4vw 6vh}
+  .card.music{grid-row:1 / span 3}
+  .join{grid-column:3;grid-row:1 / span 3}
 
   /* ---------- kaarten ---------- */
   .card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:4vh 3vw;border-radius:3vw;
@@ -165,11 +165,38 @@
   .hint{position:fixed;z-index:2;bottom:2.2vh;left:0;right:0;text-align:center;color:var(--muted);font-weight:500;font-size:clamp(.8rem,1.1vw,1.1rem)}
   .hint kbd{font:inherit;font-weight:700;color:var(--text);border:1px solid var(--line);border-radius:.4em;padding:.05em .45em;margin:0 .15em}
 
+  /* ---------- café: één gsm die rondgaat ---------- */
+  .card.cafe{grid-column:2;flex-direction:row;align-items:center;gap:1.4vw;padding:2.2vh 2vw;border-radius:2.2vw;min-height:15vh;
+    background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 38%,#8a2f1c 78%,#2a1208 100%)}
+  .card.cafe:focus{box-shadow:0 0 0 .4vw rgba(255,150,60,.35),0 3vw 8vw -1vw rgba(255,122,61,.7)}
+  body.ready .card.cafe{transition-delay:.28s,0s,0s,.28s}
+  .cafe .mug{font-size:clamp(2rem,3.6vw,4rem);line-height:1;display:inline-block;transform-origin:50% 90%}
+  .cafe:focus .mug{animation:clink 1.4s ease-in-out infinite}
+  @keyframes clink{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(8deg)}}
+  .cafe .ct{flex:1;display:flex;flex-direction:column;min-width:0}
+  .cafe .title{font-size:clamp(1.8rem,3vw,3.4rem)}
+  .cafe .desc{margin-top:.5vh;font-size:clamp(.8rem,1vw,1.1rem);max-width:none}
+  .cafe .tag{margin-left:auto;align-self:flex-start;font-weight:700;font-size:clamp(.75rem,.95vw,1rem);background:rgba(0,0,0,.28);border-radius:99px;padding:.35em .8em;white-space:nowrap}
+  .cafeov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(13,11,31,.88);backdrop-filter:blur(6px)}
+  .cafeov .box{display:flex;align-items:center;gap:4vw;background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 40%,#8a2f1c 85%);border-radius:3vw;padding:5vh 4vw;max-width:80vw;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.85);opacity:0}}
+  .cafeov h2{margin:0 0 1.5vh;font-size:clamp(2rem,4vw,4.4rem);letter-spacing:-.04em;line-height:1}
+  .cafeov p{margin:.8vh 0;font-size:clamp(1rem,1.5vw,1.6rem);max-width:28ch;line-height:1.3}
+  .cafeov .qr2{background:#fff8ec;padding:1.4vw;border-radius:1.4vw;width:clamp(160px,22vw,420px);aspect-ratio:1}
+  .cafeov .qr2 img,.cafeov .qr2 canvas{width:100%!important;height:auto!important;display:block}
+  .cafeov .btns{display:flex;gap:1vw;margin-top:2.5vh}
+  .cafeov button{font:inherit;font-weight:700;font-size:clamp(.9rem,1.2vw,1.3rem);border:.15em solid transparent;border-radius:99px;padding:.6em 1.3em;background:rgba(0,0,0,.3);color:var(--text);cursor:pointer;outline:none}
+  .cafeov button:focus{border-color:var(--text);background:rgba(0,0,0,.5)}
+
   /* telefoon: onder elkaar */
   @media (max-aspect-ratio:1/1){
     html,body{overflow:auto}
     main{grid-template-columns:1fr;grid-template-rows:auto;height:auto;min-height:86vh}
     .card.music{grid-row:auto}
+    .join{grid-row:auto}
+    .card.cafe{grid-column:auto;min-height:20vh;padding:3vh 6vw;border-radius:7vw;gap:4vw}
+    .cafe .title{font-size:12vw}.cafe .desc{font-size:1rem}
+    .cafe .tag{display:none}
     .card.small .play{position:static;margin-top:2vh}
     .small .title{font-size:15vw}.small .desc{font-size:1rem;max-width:30ch}
     .card{min-height:38vh;padding:4vh 6vw;border-radius:7vw}
@@ -219,6 +246,13 @@
     <span class="title">Escape</span>
     <span class="desc">Dicht de scheur in de tijd. Ieder krijgt andere aanwijzingen.</span>
     <span class="play">▶ Speel</span>
+  </a>
+
+  <!-- café: geen tv nodig, één gsm gaat rond -->
+  <a class="card cafe" href="/cafe/" data-id="cafe" data-name="Café">
+    <span class="mug">🍻</span>
+    <span class="ct"><span class="title">Café</span><span class="desc">Eén gsm, de hele tafel: quiz, leer elkaar kennen, durf-vragen.</span></span>
+    <span class="tag">📱 op je gsm</span>
   </a>
 
   <!-- één keer scannen: de telefoon volgt de TV naar elk spel -->
@@ -377,7 +411,7 @@
       get on() { return on; },
       whenLive(f) { if (live) f(); else onLive.push(f); },
       music(v) { want = v; if (live) seq(v); },
-      scene(id) { if (PROG[id]) scene = id; },
+      scene(id) { if (id === 'cafe') id = 'quiz'; if (PROG[id]) scene = id; },
       toggle() {
         on = !on;
         try { localStorage.setItem('jonb_sound', on ? '1' : '0'); } catch (e) {}
@@ -396,7 +430,7 @@
         [60, 67, 72, 76].forEach((m, i) => tone(fx, t + 0.05 + i * 0.03, N(m), 0.55, 'triangle', 0.2, { echo: 1 }));
       },
       hello() { if (ok()) [69, 72, 76].forEach((m, i) => pluck(fx, ctx.currentTime + i * 0.06, m + 12, 0.28)); },
-      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, snd: 84 }[id] || 76, 0.32); },
+      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, cafe: 81, snd: 84 }[id] || 76, 0.32); },
       select() {
         if (!ok()) return;
         const t = ctx.currentTime;
@@ -460,12 +494,41 @@
     setTimeout(() => { location.href = card.href; }, 560);
   }
   cards.forEach((c) => {
-    c.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(c); });
+    c.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+      // Café speel je op één gsm. Met de afstandsbediening (OK) toont de tv een QR-code; met muis of vinger ga je er meteen heen.
+      if (c.dataset.id === 'cafe' && e.detail === 0 && innerWidth > innerHeight) { cafeOv(); return; }
+      go(c);
+    });
     c.addEventListener('mouseenter', () => c.focus({ preventScroll: true }));
     // de muziek kleurt mee met de gekozen kaart
     c.addEventListener('focus', () => { if (!revealed) return; if (c !== last) SND.nav(c.dataset.id); last = c; SND.scene(c.dataset.id); });
   });
   sndBtn.addEventListener('focus', () => SND.nav('snd'));
+
+  let ov = null;
+  function cafeOv() {
+    SND.select();
+    ov = document.createElement('div');
+    ov.className = 'cafeov';
+    const url = location.origin + '/cafe/';
+    ov.innerHTML = '<div class="box"><div class="qr2" id="qr2"></div><div><h2>🍻 Café</h2><p><b>Scan met één gsm</b> en geef hem rond aan tafel.</p><p>of ga naar <b>' + location.host + '/cafe</b></p>' +
+      '<div class="btns"><button id="ovclose">↩ Terug</button><button id="ovhere">Toch hier openen</button></div></div></div>';
+    document.body.appendChild(ov);
+    try { new QRCode(ov.querySelector('#qr2'), { text: url, width: 512, height: 512, colorDark: '#2a1208', colorLight: '#fff8ec', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { ov.querySelector('#qr2').textContent = '📱'; }
+    ov.querySelector('#ovclose').onclick = closeOv;
+    ov.querySelector('#ovhere').onclick = () => { const c = cards.find((x) => x.dataset.id === 'cafe'); closeOv(); go(c); };
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeOv(); });
+    ov.querySelector('#ovclose').focus();
+  }
+  function closeOv() { if (!ov) return; ov.remove(); ov = null; const c = cards.find((x) => x.dataset.id === 'cafe'); if (c) c.focus({ preventScroll: true }); }
+  document.addEventListener('keydown', (e) => {
+    if (!ov) return;
+    if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); closeOv(); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); const b = [...ov.querySelectorAll('button')]; const i = b.indexOf(document.activeElement); b[(i + (e.key === 'ArrowRight' ? 1 : b.length - 1)) % b.length].focus(); return; }
+    if (e.key.startsWith('Arrow')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    e.stopImmediatePropagation();   // OK drukt gewoon de knop in; het menu zelf reageert niet
+  }, true);
 
   // Afstandsbediening / toetsenbord
   let lastSmall = 'quiz';
@@ -477,9 +540,9 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); last.focus(); }
       return;                                                   // OK op de knop zet het geluid aan of uit
     }
-    // Music staat links over de hele hoogte, rechts ernaast staan Quiz en Escape onder elkaar; ▲ gaat naar de geluidsknop
+    // Music staat links over de hele hoogte, rechts ernaast staan Quiz, Escape en Café onder elkaar; ▲ gaat naar de geluidsknop
     const id = i < 0 ? '' : cards[i].dataset.id;
-    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music' }, ArrowDown: { quiz: 'escape', music: 'quiz' }, ArrowUp: { escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
+    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music', cafe: 'music' }, ArrowDown: { quiz: 'escape', escape: 'cafe', music: 'quiz' }, ArrowUp: { cafe: 'escape', escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
     if (to) {
       e.preventDefault();
       if (i >= 0 && to[id] === 'snd') { sndBtn.focus(); return; }
