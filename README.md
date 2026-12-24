@@ -51,3 +51,4 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 - Op de tv toont OK een QR-code: je speelt het op één gsm die je rondgeeft. Met muis of vinger ga je er meteen heen.
 - Gebruikt de vragen van Game Night (quiz, Wie van ons, Liever, Hoe goed ken je) plus nieuwe vragen in `GN/data/cafe.js`
   (leer elkaar kennen, diep, ik heb nog nooit, liever, intiem 18+ alleen bij Stout).
+- Thema's staan in `GN/data/cafe-themas.js`: per thema quizcategorieën, eigen vragen en een zoekpatroon dat bestaande vragen herkent.
