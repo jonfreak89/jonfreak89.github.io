@@ -52,3 +52,12 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 - Gebruikt de vragen van Game Night (quiz, Wie van ons, Liever, Hoe goed ken je) plus nieuwe vragen in `GN/data/cafe.js`
   (leer elkaar kennen, diep, ik heb nog nooit, liever, intiem 18+ alleen bij Stout).
 - Thema's staan in `GN/data/cafe-themas.js`: per thema quizcategorieën, eigen vragen en een zoekpatroon dat bestaande vragen herkent.
+
+## Jukebox (muziekquiz op één gsm)
+
+- Kaart **Jukebox** in het menu, adres `jonb.be/jukebox`. Op de tv toont OK een QR-code, net als bij Café.
+- `jukebox/index.html` is het scherm, `jukebox/spel.js` de spellen, `jukebox/teksten.js` de vragen en stellingen.
+- Deelt met Draaitafel: `/hitster/songs.js`, `/hitster/festivals.js` en `/hitster/muziek.js` (pakketten, festivals, Deezer).
+  Een nieuw nummer, pakket of festival in Draaitafel zit dus vanzelf ook in Jukebox. De naam van een nieuw pakket moet wel in `teksten.js` bij `packs`.
+- Spellen: Tijdlijn, Door elkaar (16 soorten), Hete aardappel, Soundtrack van…, Hitbattle.
+- Niet op één gsm: Muziekbingo en Bordspel (ieder heeft een eigen kaart of scherm nodig), Bandtour en de Escaperoom.

@@ -166,20 +166,23 @@
   .hint kbd{font:inherit;font-weight:700;color:var(--text);border:1px solid var(--line);border-radius:.4em;padding:.05em .45em;margin:0 .15em}
 
   /* ---------- café: één gsm die rondgaat ---------- */
-  .card.cafe{grid-column:2;flex-direction:row;align-items:center;gap:1.4vw;padding:2.2vh 2vw;border-radius:2.2vw;min-height:15vh;
+  .duo{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;min-width:0}
+  .card.cafe{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:.8vh .6vw;padding:2vh 1.2vw;border-radius:2.2vw;min-height:15vh;min-width:0;
     background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 38%,#8a2f1c 78%,#2a1208 100%)}
+  .card.juke{background:radial-gradient(120% 140% at 15% 20%,#ff8cc4 0%,#e0357f 38%,#5b2391 78%,#1c0f38 100%)}
   .card.cafe:focus{box-shadow:0 0 0 .4vw rgba(255,150,60,.35),0 3vw 8vw -1vw rgba(255,122,61,.7)}
   body.ready .card.cafe{transition-delay:.28s,0s,0s,.28s}
-  .cafe .mug{font-size:clamp(2rem,3.6vw,4rem);line-height:1;display:inline-block;transform-origin:50% 90%}
+  .cafe .mug{font-size:clamp(1.2rem,1.9vw,2.3rem);line-height:1;display:inline-block;transform-origin:50% 90%}
   .cafe:focus .mug{animation:clink 1.4s ease-in-out infinite}
   @keyframes clink{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(8deg)}}
-  .cafe .ct{flex:1;display:flex;flex-direction:column;min-width:0}
-  .cafe .title{font-size:clamp(1.8rem,3vw,3.4rem)}
-  .cafe .desc{margin-top:.5vh;font-size:clamp(.8rem,1vw,1.1rem);max-width:none}
-  .cafe .tag{margin-left:auto;align-self:flex-start;font-weight:700;font-size:clamp(.75rem,.95vw,1rem);background:rgba(0,0,0,.28);border-radius:99px;padding:.35em .8em;white-space:nowrap}
+  .cafe .ct{display:contents}
+  .cafe .title{font-size:clamp(1.15rem,1.75vw,2.1rem)}
+  .card.juke:focus{box-shadow:0 0 0 .4vw rgba(255,79,163,.35),0 3vw 8vw -1vw rgba(224,53,127,.7)}
+  .cafe .desc{grid-column:1/-1;margin:0;font-size:clamp(.78rem,.95vw,1.1rem);line-height:1.25;max-width:none}
   .cafeov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(13,11,31,.88);backdrop-filter:blur(6px)}
   .cafeov .box{display:flex;align-items:center;gap:4vw;background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 40%,#8a2f1c 85%);border-radius:3vw;padding:5vh 4vw;max-width:80vw;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
   @keyframes pop{from{transform:scale(.85);opacity:0}}
+  .cafeov.jukebox .box{background:radial-gradient(120% 140% at 15% 20%,#ff8cc4 0%,#e0357f 40%,#5b2391 85%)}
   .cafeov h2{margin:0 0 1.5vh;font-size:clamp(2rem,4vw,4.4rem);letter-spacing:-.04em;line-height:1}
   .cafeov p{margin:.8vh 0;font-size:clamp(1rem,1.5vw,1.6rem);max-width:28ch;line-height:1.3}
   .cafeov .qr2{background:#fff8ec;padding:1.4vw;border-radius:1.4vw;width:clamp(160px,22vw,420px);aspect-ratio:1}
@@ -194,9 +197,9 @@
     main{grid-template-columns:1fr;grid-template-rows:auto;height:auto;min-height:86vh}
     .card.music{grid-row:auto}
     .join{grid-row:auto}
-    .card.cafe{grid-column:auto;min-height:20vh;padding:3vh 6vw;border-radius:7vw;gap:4vw}
-    .cafe .title{font-size:12vw}.cafe .desc{font-size:1rem}
-    .cafe .tag{display:none}
+    .duo{grid-column:auto;grid-template-columns:1fr;gap:inherit;row-gap:2.2vh}
+    .card.cafe{min-height:20vh;padding:3vh 6vw;border-radius:7vw;gap:4vw}
+    .cafe .mug{font-size:11vw}.cafe .title{font-size:12vw}.cafe .desc{font-size:1rem}
     .card.small .play{position:static;margin-top:2vh}
     .small .title{font-size:15vw}.small .desc{font-size:1rem;max-width:30ch}
     .card{min-height:38vh;padding:4vh 6vw;border-radius:7vw}
@@ -248,12 +251,17 @@
     <span class="play">▶ Speel</span>
   </a>
 
-  <!-- café: geen tv nodig, één gsm gaat rond -->
-  <a class="card cafe" href="/cafe/" data-id="cafe" data-name="Café">
-    <span class="mug">🍻</span>
-    <span class="ct"><span class="title">Café</span><span class="desc">Eén gsm, de hele tafel: quiz, leer elkaar kennen, durf-vragen.</span></span>
-    <span class="tag">📱 op je gsm</span>
-  </a>
+  <!-- zonder tv: één gsm gaat rond -->
+  <div class="duo" role="group" aria-label="Spelen op één gsm, zonder tv">
+    <a class="card cafe" href="/cafe/" data-id="cafe" data-name="Café">
+      <span class="mug">🍻</span>
+      <span class="ct"><span class="title">Café</span><span class="desc">Quiz en durf-vragen op één gsm.</span></span>
+    </a>
+    <a class="card cafe juke" href="/jukebox/" data-id="jukebox" data-name="Jukebox">
+      <span class="mug">📻</span>
+      <span class="ct"><span class="title">Jukebox</span><span class="desc">Muziekquiz op één gsm, zonder tv.</span></span>
+    </a>
+  </div>
 
   <!-- één keer scannen: de telefoon volgt de TV naar elk spel -->
   <aside class="join" id="join" aria-label="Meedoen">
@@ -411,7 +419,7 @@
       get on() { return on; },
       whenLive(f) { if (live) f(); else onLive.push(f); },
       music(v) { want = v; if (live) seq(v); },
-      scene(id) { if (id === 'cafe') id = 'quiz'; if (PROG[id]) scene = id; },
+      scene(id) { if (id === 'cafe') id = 'quiz'; if (id === 'jukebox') id = 'music'; if (PROG[id]) scene = id; },
       toggle() {
         on = !on;
         try { localStorage.setItem('jonb_sound', on ? '1' : '0'); } catch (e) {}
@@ -430,7 +438,7 @@
         [60, 67, 72, 76].forEach((m, i) => tone(fx, t + 0.05 + i * 0.03, N(m), 0.55, 'triangle', 0.2, { echo: 1 }));
       },
       hello() { if (ok()) [69, 72, 76].forEach((m, i) => pluck(fx, ctx.currentTime + i * 0.06, m + 12, 0.28)); },
-      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, cafe: 81, snd: 84 }[id] || 76, 0.32); },
+      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, cafe: 81, jukebox: 83, snd: 84 }[id] || 76, 0.32); },
       select() {
         if (!ok()) return;
         const t = ctx.currentTime;
@@ -496,8 +504,8 @@
   cards.forEach((c) => {
     c.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
-      // Café speel je op één gsm. Met de afstandsbediening (OK) toont de tv een QR-code; met muis of vinger ga je er meteen heen.
-      if (c.dataset.id === 'cafe' && e.detail === 0 && innerWidth > innerHeight) { cafeOv(); return; }
+      // Café en Jukebox speel je op één gsm. Met de afstandsbediening (OK) toont de tv een QR-code; met muis of vinger ga je er meteen heen.
+      if (ONE[c.dataset.id] && e.detail === 0 && innerWidth > innerHeight) { cafeOv(c.dataset.id); return; }
       go(c);
     });
     c.addEventListener('mouseenter', () => c.focus({ preventScroll: true }));
@@ -506,22 +514,25 @@
   });
   sndBtn.addEventListener('focus', () => SND.nav('snd'));
 
-  let ov = null;
-  function cafeOv() {
+  const ONE = { cafe: '🍻 Café', jukebox: '📻 Jukebox' };
+  let ov = null, ovId = 'cafe';
+  const ovCard = () => cards.find((x) => x.dataset.id === ovId);
+  function cafeOv(id) {
+    ovId = id;
     SND.select();
     ov = document.createElement('div');
-    ov.className = 'cafeov';
-    const url = location.origin + '/cafe/';
-    ov.innerHTML = '<div class="box"><div class="qr2" id="qr2"></div><div><h2>🍻 Café</h2><p><b>Scan met één gsm</b> en geef hem rond aan tafel.</p><p>of ga naar <b>' + location.host + '/cafe</b></p>' +
+    ov.className = 'cafeov ' + id;
+    const url = location.origin + '/' + id + '/';
+    ov.innerHTML = '<div class="box"><div class="qr2" id="qr2"></div><div><h2>' + ONE[id] + '</h2><p><b>Scan met één gsm</b> en geef hem rond aan tafel.</p><p>of ga naar <b>' + location.host + '/' + id + '</b></p>' +
       '<div class="btns"><button id="ovclose">↩ Terug</button><button id="ovhere">Toch hier openen</button></div></div></div>';
     document.body.appendChild(ov);
     try { new QRCode(ov.querySelector('#qr2'), { text: url, width: 512, height: 512, colorDark: '#2a1208', colorLight: '#fff8ec', correctLevel: QRCode.CorrectLevel.M }); } catch (e) { ov.querySelector('#qr2').textContent = '📱'; }
     ov.querySelector('#ovclose').onclick = closeOv;
-    ov.querySelector('#ovhere').onclick = () => { const c = cards.find((x) => x.dataset.id === 'cafe'); closeOv(); go(c); };
+    ov.querySelector('#ovhere').onclick = () => { const c = ovCard(); closeOv(); go(c); };
     ov.addEventListener('click', (e) => { if (e.target === ov) closeOv(); });
     ov.querySelector('#ovclose').focus();
   }
-  function closeOv() { if (!ov) return; ov.remove(); ov = null; const c = cards.find((x) => x.dataset.id === 'cafe'); if (c) c.focus({ preventScroll: true }); }
+  function closeOv() { if (!ov) return; ov.remove(); ov = null; const c = ovCard(); if (c) c.focus({ preventScroll: true }); }
   document.addEventListener('keydown', (e) => {
     if (!ov) return;
     if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopImmediatePropagation(); closeOv(); return; }
@@ -540,9 +551,9 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); last.focus(); }
       return;                                                   // OK op de knop zet het geluid aan of uit
     }
-    // Music staat links over de hele hoogte, rechts ernaast staan Quiz, Escape en Café onder elkaar; ▲ gaat naar de geluidsknop
+    // Music staat links over de hele hoogte, rechts ernaast staan Quiz, Escape en Café + Jukebox onder elkaar; ▲ gaat naar de geluidsknop
     const id = i < 0 ? '' : cards[i].dataset.id;
-    const to = { ArrowRight: { music: lastSmall }, ArrowLeft: { quiz: 'music', escape: 'music', cafe: 'music' }, ArrowDown: { quiz: 'escape', escape: 'cafe', music: 'quiz' }, ArrowUp: { cafe: 'escape', escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
+    const to = { ArrowRight: { music: lastSmall, cafe: 'jukebox' }, ArrowLeft: { quiz: 'music', escape: 'music', cafe: 'music', jukebox: 'cafe' }, ArrowDown: { quiz: 'escape', escape: 'cafe', music: 'quiz' }, ArrowUp: { cafe: 'escape', jukebox: 'escape', escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
     if (to) {
       e.preventDefault();
       if (i >= 0 && to[id] === 'snd') { sndBtn.focus(); return; }
