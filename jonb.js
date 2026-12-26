@@ -43,6 +43,9 @@
     '.jb-chip{all:unset;position:fixed;z-index:2147481000;left:1.4em;bottom:1.1em;font:800 clamp(12px,1.1vw,34px) ' + FONT + ';letter-spacing:-.03em;color:#fff8ec;background:rgba(23,19,58,.78);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:.45em 1em;cursor:pointer;opacity:.85}',
     '.jb-chip b{color:#ff4f8b}',
     '.jb-chip:hover{opacity:1}',
+    '.jb-i.main{background:#ff4f8b;color:#fff}.jb-i.main.on{background:#ffb627;color:#201600;border-color:#fff8ec}',
+    '.jb-ov.jb-ph{font-size:16px}.jb-ov.jb-ph .jb-h,.jb-ov.jb-ph .jb-mark{display:none}.jb-ov.jb-ph .jb-i.on:not(.main){background:#231d55;color:#fff8ec;border-color:transparent;transform:none}.jb-ov.jb-ph .jb-i.on small{color:#c9c2e6}.jb-ov.jb-ph .jb-i.main.on{background:#ff4f8b;color:#fff;border-color:transparent;transform:none}.jb-ov.jb-ph .jb-t{margin-top:0}',
+    '.jb-pz{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.jb-pz::before{content:"";width:5px;height:16px;border-left:5px solid #fff;border-right:5px solid #fff}.jb-pz:active{transform:scale(.92)}.jb-pz:focus-visible{outline:3px solid #ffb627;outline-offset:2px}',
     '@keyframes jb-fade{from{opacity:0}}',
     '@keyframes jb-pop{from{transform:scale(.92);opacity:0}}',
     '@media (prefers-reduced-motion:reduce){.jb-cur,.jb-ov,.jb-box{transition:none;animation:none}}'
@@ -124,8 +127,16 @@
     if (!open) return;
     var o = open;
     open = null;
+    PZ = false;
     if (o.el.parentNode) o.el.parentNode.removeChild(o.el);
     if (o.onClose) try { o.onClose(); } catch (e) {}
+  }
+  /* weggetikt (terug-toets of naast het venster): iets anders dan een keuze maken */
+  function dismiss() {
+    if (!open) return;
+    var f = open.onDismiss;
+    close();
+    if (f) try { f(); } catch (e) {}
   }
   function paint() {
     if (!open) return;
@@ -154,29 +165,90 @@
     var items = (o.items || []).filter(Boolean);
     if (!items.length) return;
     var el = document.createElement('div');
-    el.className = 'jb-ov';
+    el.className = 'jb-ov' + (o.phone || (window.matchMedia && matchMedia('(pointer:coarse) and (max-width:820px)').matches) ? ' jb-ph' : '');
     el.setAttribute('role', 'dialog');
     el.innerHTML = '<div class="jb-box"><div class="jb-mark">jonb<b>.</b>be</div>' +
       (o.title ? '<h2 class="jb-t">' + esc(o.title) + '</h2>' : '') +
       (o.sub ? '<p class="jb-s">' + esc(o.sub) + '</p>' : '') +
       '<div class="jb-list">' + items.map(function (it, i) {
-        return '<button type="button" class="jb-i' + (it.disabled ? ' off' : '') + '" data-i="' + i + '"><span class="e">' + esc(it.emoji || '') + '</span><span>' + esc(it.label) + '</span>' + (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</button>';
+        return '<button type="button" class="jb-i' + (it.disabled ? ' off' : '') + (it.main ? ' main' : '') + '" data-i="' + i + '"><span class="e">' + esc(it.emoji || '') + '</span><span>' + esc(it.label) + '</span>' + (it.note ? '<small>' + esc(it.note) + '</small>' : '') + '</button>';
       }).join('') + '</div><div class="jb-h">' + esc(o.hint || tx('hint')) + '</div></div>';
     el.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.jb-i') : null;
       if (b) return pick(+b.getAttribute('data-i'));
-      if (e.target === el) close();
+      if (e.target === el) dismiss();
     });
     document.body.appendChild(el);
     var i = typeof o.focus === 'number' ? o.focus : 0;
     if (i < 0) i = items.length + i;
     if (!items[i] || items[i].disabled) { i = 0; while (items[i] && items[i].disabled) i++; if (!items[i]) i = 0; }
-    open = { el: el, items: items, i: i, onClose: o.onClose };
+    open = { el: el, items: items, i: i, onClose: o.onClose, onDismiss: o.onDismiss };
     paint();
   }
   function homeItem() { return { emoji: '↩', label: tx('homeGo'), note: 'jonb.be', act: leave }; }
   function confirmHome() {
     menu({ title: tx('homeTitle'), sub: tx('homeSub'), items: [homeItem(), { emoji: '✕', label: tx('homeStay') }] });
+  }
+
+  /* =====================================================================
+     Eén pauzemenu voor alle spellen, op de TV en op de telefoon.
+     Overal dezelfde knoppen, in dezelfde volgorde, met dezelfde woorden:
+       Verder spelen · Volgende · +15 seconden · Hint · Overslaan · Stand · Spelers · Instellingen · Stoppen · Naar jonb.be
+     Een spel geeft alleen mee wat het kent: { resume: fn, next: fn, time: fn, ..., stop: { act, sure } }.
+     Terug, of naast het venster tikken = verder spelen.
+     ===================================================================== */
+  var PZ = false, pzT = 0;   // pzT: net iets gekozen, dus niet meteen opnieuw openen tot het spel antwoordt
+  var PT = {
+    nl: { t: 'Pauze', resume: ['▶️', 'Verder spelen'], next: ['⏭️', 'Volgende'], time: ['⏱️', '+15 seconden'], hint: ['💡', 'Hint'], skip: ['⏩', 'Overslaan'], skipRound: ['⏩', 'Hele ronde overslaan'], score: ['🏆', 'Stand'], players: ['👥', 'Spelers'], settings: ['🎚️', 'Instellingen'], stop: ['🏁', 'Stoppen'], home: ['↩', 'Naar jonb.be'], no: 'Toch niet', yes: 'Ja: ', guest: 'De spelleider 👑 gaat zo verder.', leave: 'Spel verlaten', leaveS: 'De rest speelt gewoon verder. Je kan later opnieuw meedoen.', stay: 'Hier blijven' },
+    en: { t: 'Paused', resume: ['▶️', 'Resume'], next: ['⏭️', 'Next'], time: ['⏱️', '+15 seconds'], hint: ['💡', 'Hint'], skip: ['⏩', 'Skip'], skipRound: ['⏩', 'Skip the whole round'], score: ['🏆', 'Scores'], players: ['👥', 'Players'], settings: ['🎚️', 'Settings'], stop: ['🏁', 'Stop'], home: ['↩', 'To jonb.be'], no: 'Never mind', yes: 'Yes: ', guest: 'The game leader 👑 will continue shortly.', leave: 'Leave the game', leaveS: 'The others keep playing. You can join again later.', stay: 'Stay here' }
+  };
+  var ORDER = ['resume', 'next', 'time', 'hint', 'skip', 'skipRound', 'score', 'players', 'settings', 'stop', 'home'];
+  function pauze(o) {
+    var L = PT[o.lang === 'en' ? 'en' : 'nl'], items = [];
+    function again() { pauze(o); }
+    ORDER.forEach(function (k) {
+      var d = o[k];
+      if (!d) return;
+      if (typeof d === 'function') d = { act: d };
+      var act = function () { if (!d.hold) pzT = Date.now(); if (d.act) d.act(); };
+      items.push({ emoji: L[k][0], label: d.label || L[k][1], note: d.note || (k === 'home' ? '' : ''), disabled: d.disabled, main: k === 'resume', act: d.sure ? function () {
+        menu({ title: (d.label || L[k][1]) + '?', sub: d.sure, phone: o.phone, items: [{ emoji: L[k][0], label: L.yes + (d.label || L[k][1]).toLowerCase(), act: act }, { emoji: '✕', label: L.no, act: again }], focus: 1, onDismiss: again });
+        PZ = true;
+      } : act });
+    });
+    menu({ title: o.title || L.t, sub: o.sub, phone: o.phone, items: items, focus: 0, onDismiss: function () { pzT = Date.now(); if (o.dismiss) o.dismiss(); else if (o.resume) (o.resume.act || o.resume)(); } });
+    PZ = true;
+  }
+  /* houd het menu gelijk met het spel: gaat iemand anders verder, dan sluit het hier ook */
+  function pauzeSync(on, make) {
+    if (!on) { pzT = 0; pzGuest = false; if (PZ) close(); return; }
+    if (make && !open && Date.now() - pzT > 2500) pauze(make());
+  }
+  var pzGuest = false;
+  /* telefoon van wie geen spelleider is */
+  function pauzeGast(on, lang) {
+    if (!on) return pauzeSync(false);
+    if (open || pzGuest) return;
+    var L = PT[lang === 'en' ? 'en' : 'nl'];
+    pzGuest = true;
+    menu({ title: L.t, sub: L.guest, phone: true, items: [{ emoji: '↩', label: L.leave, act: function () { verlaat(lang); } }] });
+    PZ = true;
+  }
+  function verlaat(lang) {
+    var L = PT[lang === 'en' ? 'en' : 'nl'];
+    menu({ title: L.leave + '?', sub: L.leaveS, phone: true, items: [{ emoji: '✕', label: L.stay, main: true }, { emoji: '↩', label: L.leave, act: leave }] });
+  }
+  /* terug-knop van de telefoon: nooit per ongeluk uit het spel. fn() doet één stap terug. */
+  function terug(fn) {
+    var armed = false;
+    function arm() { if (armed) return; armed = true; try { history.pushState({ jbt: 1 }, ''); } catch (e) {} }
+    document.addEventListener('pointerdown', arm, true);
+    window.addEventListener('popstate', function () {
+      armed = false;
+      arm();
+      if (open) return dismiss();
+      try { fn(); } catch (e) {}
+    });
   }
 
   /* ---------- toetsen (afstandsbediening) ---------- */
@@ -197,9 +269,10 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') move(1);
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') move(-1);
       else if (isOk(e) || e.key === ' ') pick(open.i);
-      else if (isBack(e)) close();
+      else if (isBack(e)) dismiss();
       return;
     }
+    if (cfg.onPause && (/^(MediaPlayPause|MediaPause|MediaPlay|Pause)$/.test(e.key) || ((e.key === 'p' || e.key === 'P') && !typing(e)))) { swallow(e); cfg.onPause(e); return; }
     if (isBack(e)) {
       swallow(e);
       if (cfg.onBack) cfg.onBack(); else confirmHome();
@@ -231,6 +304,7 @@
     cfg.id = o.id || cfg.id;
     cfg.onOk = o.onOk || null;
     cfg.onBack = o.onBack || null;
+    cfg.onPause = o.onPause || null;
     cfg.text = o.text || {};
     style();
     if (o.font && !document.querySelector('link[href*="Bricolage"]')) {
@@ -648,6 +722,6 @@
   window.JONB = {
     init: init, arrive: arrive, leave: leave, menu: menu, close: close, confirmHome: confirmHome,
     homeItem: homeItem, chip: chip, isOpen: function () { return !!open; }, LOOK: LOOK,
-    room: room, setRoom: setRoom, profile: profile, tv: tv, phone: phone, auto: auto, AVATARS: AVATARS, COLORS: COLORS, feel: feel
+    room: room, setRoom: setRoom, profile: profile, tv: tv, phone: phone, auto: auto, pauze: pauze, pauzeSync: pauzeSync, pauzeGast: pauzeGast, verlaat: verlaat, terug: terug, style: style, AVATARS: AVATARS, COLORS: COLORS, feel: feel
   };
 })();

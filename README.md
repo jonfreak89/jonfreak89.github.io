@@ -57,8 +57,15 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 
 - Kaart **Jukebox** in het menu, adres `jonb.be/jukebox`. Op de tv toont OK een QR-code, net als bij Café.
 - `jukebox/index.html` is het scherm, `jukebox/spel.js` de spellen, `jukebox/teksten.js` de vragen en stellingen.
+- `/hitster/zalen.js` heeft alle tekeningen van de plekken, gedeeld door Draaitafel, Jukebox en de Quiz.
 - `jukebox/decor.js` is het decor boven het spel: op een festival het podium van de band (uit `festivals.js`), anders een zaal per pakket (`PACK_VEN`). Bij meerdere pakketten blijft het een café tot het antwoord, want het decor zou het jaar verklappen.
 - Deelt met Draaitafel: `/hitster/songs.js`, `/hitster/festivals.js` en `/hitster/muziek.js` (pakketten, festivals, Deezer).
   Een nieuw nummer, pakket of festival in Draaitafel zit dus vanzelf ook in Jukebox. De naam van een nieuw pakket moet wel in `teksten.js` bij `packs`.
 - Spellen: Tijdlijn, Door elkaar (16 soorten), Hete aardappel, Soundtrack van…, Hitbattle.
 - Niet op één gsm: Muziekbingo en Bordspel (ieder heeft een eigen kaart of scherm nodig), Bandtour en de Escaperoom.
+
+## Pauze en terug: overal hetzelfde
+
+`jonb.js` heeft één pauzemenu voor alle spellen: `JONB.pauze({resume, next, time, hint, skip, skipRound, score, players, settings, stop, home})`. Een spel geeft alleen mee wat het kent; volgorde en woorden liggen vast.
+`JONB.pauzeSync(aan, maak)` houdt het gelijk met de tv, `JONB.pauzeGast` is voor wie geen spelleider is, `JONB.terug(fn)` vangt de terug-knop van de telefoon op.
+Wijzig je `jonb.js`, kopieer het dan ook naar `hitster/jonb.js` en `GN/js/jonb.js`.

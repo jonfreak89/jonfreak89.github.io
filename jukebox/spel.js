@@ -1,6 +1,7 @@
 /* Jukebox: de muziekquiz van Draaitafel op één gsm die rondgaat (geen tv, geen verbinding tussen toestellen).
    Muziek, pakketten, festivals en Deezer komen uit /hitster/muziek.js. Hier staan alleen het startscherm en de spellen. */
 'use strict';
+if (window.JONB && JONB.style) JONB.style();
 let LANG = 'vl';
 const TX = { escWinYes: '🏆 Ja, gewonnen', escWinNo: '❌ Nee, niet gewonnen' };
 const t = (k) => TX[k] || k;
@@ -128,7 +129,7 @@ function dead(s) { if (s._dead || cur !== s) return; s._dead = 1; if (navigator.
 let AC = null;
 function blip(f, d, v, type) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); const n = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'square'; o.frequency.setValueAtTime(f, n); if (type === 'sawtooth') o.frequency.exponentialRampToValueAtTime(30, n + d); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + d + .02); } catch (e) {} }
 let wl = null; const awake = () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => (wl = l)).catch(() => {}); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.on && G.game !== 'bom') hush(); } else if (G.on) awake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.on && G.game !== 'bom' && !pzOn) hush(); } else if (G.on) awake(); });
 
 /* ================= START ================= */
 const np = () => cfg.players.length;
@@ -146,7 +147,7 @@ function drawSetup() {
   if (g === 'battle') o = `<h2>Hoeveel nummers?</h2>${seg('size', [[4, '4'], [8, '8'], [16, '16']])}`;
   if (g === 'snd') o = `<h2>Spelen tot</h2>${seg('win', [[3, '3 punten'], [5, '5 punten']])}`;
   if (g === 'mix') { const a = actKinds(); o = `<h2>Wat doet er mee? <small>${a.length} gekozen</small></h2><div class="tiles" style="margin-top:0">${KINDS.map(([id, e, nm, d, , need]) => { const l = !okKind(id); return `<button class="tl${!l && cfg.kinds.includes(id) ? ' on' : ''}${l ? ' lock' : ''}" data-a="kind" data-v="${id}" aria-pressed="${!l && cfg.kinds.includes(id)}"><span class="e">${e}</span><b>${nm}</b><small>${l ? 'Vanaf ' + need + ' spelers.' : d}</small></button>`; }).join('')}</div>
-    <h2>Hoe lang?</h2>${seg('len', [[3, 'Kort'], [5, 'Normaal'], [0, 'Doorgaan']])}<p class="note">${cfg.len ? cfg.len + ' beurten per speler, dan de eindstand.' : 'Je stopt zelf met ✕.'}</p>`; }
+    <h2>Hoe lang?</h2>${seg('len', [[3, 'Kort'], [5, 'Normaal'], [0, 'Doorgaan']])}<p class="note">${cfg.len ? cfg.len + ' beurten per speler, dan de eindstand.' : 'Je stopt zelf via pauze.'}</p>`; }
   if (g === 'snd' || (g === 'mix' && actKinds().includes('who'))) o += `<h2>Welke vragen?</h2>${seg('spice', [['family', '😇 Voor iedereen'], ['18', '🌶️ 18+']])}`;
   $('#gopts').innerHTML = o;
   const p = pool().length, nm = musicName(), sp = nm.indexOf(' ');
@@ -221,7 +222,7 @@ function begin() {
   MAIN[G.game].start();
 }
 const ENTER = () => { if (G.in === G.tok) return; G.in = G.tok; MAIN[G.game].start(); };
-function quit() { G.on = false; dK = ''; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
+function quit() { pzOn = null; G.on = false; dK = ''; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
 const cnt = (n, u) => n + ' ' + (n === 1 ? { punten: 'punt', kaarten: 'kaart', levens: 'leven' }[u] || u : u);
 function podium(val, unit, title) {
   G.over = true; hush(); const L = G.P.slice().sort((a, b) => val(b) - val(a)), top = val(L[0]), win = L.filter((p) => val(p) === top);
@@ -276,7 +277,7 @@ const SHOW = {
   hl(R) { play(R.song); card(`<span class="badge">${R.badge}</span><p class="q">Ouder of nieuwer dan dit nummer?</p><div class="mid">${songBox(R.prev)}${disc(1)}</div><div class="area two"><button class="opt" data-a="hl" data-v="-1">⏪ Ouder</button><button class="opt" data-a="hl" data-v="1">Nieuwer ⏩</button></div>`); },
   opts(R, q, mid, extra) { card(`<span class="badge">${R.badge}</span><p class="q">${q}</p><div class="mid">${mid}</div><div class="area">${extra || ''}${optBtns(R.options)}</div>`); },
   snip(R) { play(R.song, { len: SNIP[R.i] }); const n = SNIP[R.i + 1]; card(`<span class="badge">${R.badge}</span><p class="q">Welk nummer is dit?</p><div class="mid">${disc(1)}<p class="how" style="margin:0">Fragment van <b>${SNIP[R.i]} ${SNIP[R.i] === 1 ? 'seconde' : 'seconden'}</b> · nu goed = <b>${5 - R.i}</b> ${5 - R.i === 1 ? 'punt' : 'punten'}</p></div><div class="area"><div class="two"><button class="gh" data-a="snipre">🔁 Opnieuw</button><button class="gh" data-a="snipup" ${n ? '' : 'disabled'}>${n ? '➕ ' + n + ' seconden' : 'Langste'}</button></div>${optBtns(R.options)}</div>`, null, !R.i); },
-  timed(R, f) { R.t0 = now(); every(250, () => { if (R.done) return false; const s = (now() - R.t0) / 1000; R.p = Math.max(1, 5 - Math.floor(s / 4)); const e = $('#tp'); if (e) e.innerHTML = 'Nu goed = <b>' + R.p + '</b> ' + (R.p === 1 ? 'punt' : 'punten'); f(Math.min(1, s / 18)); }); R.p = 5; },
+  timed(R, f) { R.t0 = now(); every(250, () => { if (R.done) return false; if (pzOn) return; const s = (now() - R.t0) / 1000; R.p = Math.max(1, 5 - Math.floor(s / 4)); const e = $('#tp'); if (e) e.innerHTML = 'Nu goed = <b>' + R.p + '</b> ' + (R.p === 1 ? 'punt' : 'punten'); f(Math.min(1, s / 18)); }); R.p = 5; },
   chip(R) { play(R.song, { rate: R.rate }); this.opts(R, 'Welk nummer is dit?', disc(1) + '<p class="how" id="tp" style="margin:0"></p>'); this.timed(R, (x) => { try { audio.playbackRate = R.rate + (1 - R.rate) * x; } catch (e) {} }); },
   cover(R) { audio.muted = true; play(R.song); hush(); audio.muted = false; this.opts(R, 'Welk nummer hoort hierbij?', `<div class="cover"><i id="cv" style="background-image:url('${esc(R.song.cover)}')"></i></div><p class="how" id="tp" style="margin:0"></p>`); this.timed(R, (x) => { const e = $('#cv'); if (e) e.style.setProperty('--b', 28 * (1 - x) + 'px'); }); },
   zeg(R) { play(R.song); card(`<span class="badge">${R.badge}</span><p class="q">Welk nummer is dit, en van wie?</p><div class="mid">${disc()}</div><div class="area"><button class="act" data-a="zegshow">Toon het antwoord</button></div>`); },
@@ -388,7 +389,7 @@ MAIN.bom = {
     else { document.querySelectorAll('[data-a="ans"]').forEach((b) => { if (R.options[+b.dataset.i] === R.answer) b.classList.add('right'); }); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (x) {} setTimeout(() => { if (tok === G.tok && !G.boom && G.on) this.ask(); }, 1500); }
   },
   light() {
-    G.boom = false; const tok = G.tok, end = Date.now() + 28000 + Math.random() * 42000 + alive().length * 1500; const tick = () => { if (tok !== G.tok || !G.on) return; const l = end - Date.now(); if (l <= 0) return this.bang(); blip(l < 6000 ? 1050 : 820, .05, .12); G.bt = setTimeout(tick, l < 6000 ? 330 : l < 15000 ? 620 : 1000); }; tick(); this.ask();
+    G.boom = false; const tok = G.tok; let end = Date.now() + 28000 + Math.random() * 42000 + alive().length * 1500; const tick = () => { if (tok !== G.tok || !G.on) return; if (pzOn) { end += 200; G.bt = setTimeout(tick, 200); return; } const l = end - Date.now(); if (l <= 0) return this.bang(); blip(l < 6000 ? 1050 : 820, .05, .12); G.bt = setTimeout(tick, l < 6000 ? 330 : l < 15000 ? 620 : 1000); }; tick(); this.ask();
   },
   bang() { G.boom = true; hush(); const P = who(); P.lives--; blip(180, 1.1, .7, 'sawtooth'); blip(70, .9, .6, 'square'); try { navigator.vibrate && navigator.vibrate([300, 60, 400]); } catch (e) {} FE.bad(''); this.sc();
     card(`<div class="mid"><div class="big" style="font-size:110px">💥</div><p class="q" style="margin:0">Boem! ${esc(P.n)} had hem vast</p><p class="how">${P.lives > 0 ? 'Nog ' + P.lives + (P.lives === 1 ? ' leven.' : ' levens.') : 'Geen levens meer: ' + esc(P.n) + ' ligt eruit.'}</p>${G.R && G.R.song ? `<p class="how">Dit was <b>${esc(G.R.song.title)}</b> van ${esc(G.R.song.artist)}.</p>` : ''}</div><div class="area"><button class="act huge" data-a="next">Verder ▶</button></div>`, '#ff6b4a'); },
@@ -450,9 +451,28 @@ A.retry = () => { netBad = 0; if (G.game === 'tijdlijn' && G.P.some((p) => !p.li
 A.replay = () => { const s = (G.R && (G.R.shown || G.R.song)) || cur; if (cur === s && !audio.paused) hush(); else if (cur === s && audio.src && !audio.ended) audio.play().catch(() => {}); else play(s); };
 A.flag = () => { const s = G.R.shown || G.R.song; if (!s) return; sheet(`<h3>Wat klopt er niet?</h3><p class="note" style="margin:0 0 12px">${esc(s.title)} · ${esc(s.artist)} · ${s.year}</p><div class="area" style="padding:0">${[['year', '📅 Jaartal klopt niet'], ['wrong', '🎵 Verkeerd nummer of versie'], ['noplay', '🔇 Speelt niet af'], ['other', '❓ Iets anders']].map(([k, n]) => `<button class="opt" data-a="flagit" data-v="${k}">${n}</button>`).join('')}<button class="gh" data-a="close">Annuleren</button></div>`); };
 A.flagit = (e) => { addReport(G.R.shown || G.R.song, e.dataset.v, false); poolC = null; shut(); FE.toast('🚩 Gemeld. Dit nummer komt hier niet meer.'); };
-A.stop = () => { if (G.over) return quit(); const v = { mix: (p) => p.s, snd: (p) => p.s, tijdlijn: (p) => p.line.length, bom: (p) => p.lives }[G.game], some = v && G.P.length > 1; sheet(`<h3>Stoppen?</h3>${some ? G.P.slice().sort((a, b) => v(b) - v(a)).map((p) => `<div class="rank">${pl(p)}<b>${v(p)}</b></div>`).join('') : ''}<div class="area"><button class="act" data-a="close">Verder spelen</button>${some && G.game !== 'bom' ? '<button class="gh" data-a="endit">🏆 Toon de eindstand</button>' : ''}<button class="gh" data-a="quit">Stoppen</button></div>`); };
+/* pauze: hetzelfde menu als in de andere spellen (jonb.js). Muziek, bom en tijd staan stil. */
+let pzOn = null;
+const pzVal = () => ({ mix: (p) => p.s, snd: (p) => p.s, tijdlijn: (p) => p.line.length, bom: (p) => p.lives }[G.game]);
+function unpause(keep) { const p = pzOn; if (!p) return; pzOn = null; if (G.R && G.R.t0) G.R.t0 += now() - p.at; if (p.play && !keep && cur && G.on) audio.play().catch(() => {}); }
+A.stop = () => {
+  if (G.over || !window.JONB) return A.quit(); const v = pzVal(), some = v && G.P.length > 1 && G.P.some((p) => p.line.length || v(p));
+  if (!pzOn) { pzOn = { at: now(), play: !audio.paused && !(G.R && G.R.k === 'snip' && !G.R.done) }; try { audio.pause(); } catch (e) {} }
+  const again = () => A.stop();
+  JONB.pauze({ phone: true, resume: () => unpause(),
+    score: some && $('#scores').innerHTML ? { act: () => JONB.menu({ title: 'Stand', phone: true, items: G.P.slice().sort((a, b) => v(b) - v(a)).map((p) => ({ emoji: p.av, label: p.n, note: cnt(v(p), { tijdlijn: 'kaarten', bom: 'levens' }[G.game] || 'punten'), act: again })).concat({ emoji: '✕', label: 'Terug', main: true, act: again }), onDismiss: again }) } : null,
+    stop: some && G.game !== 'bom' ? { act: () => { unpause(true); A.endit(); }, sure: 'Jullie gaan naar de eindstand.' } : { act: () => { unpause(true); A.quit(); }, sure: 'Je gaat terug naar het startscherm.' },
+    home: { act: () => { unpause(true); hush(); JONB.leave(); }, sure: 'Dit spel stopt dan.' } });
+};
 A.endit = () => { shut(); G.tok++; const g = G.game; podium((p) => g === 'tijdlijn' ? p.line.length : p.s, g === 'tijdlijn' ? 'kaarten' : 'punten'); };
-A.quit = () => { shut(); if (history.state && history.state.jb) history.back(); else quit(); };
-window.addEventListener('popstate', () => { if (G.on) quit(); });
+A.quit = () => { shut(); if (history.state && history.state.jb) { leaving = true; history.back(); } else quit(); };
+/* terug-knop: venster dicht, of pauze; op het startscherm gewoon terug */
+let leaving = false;
+window.addEventListener('popstate', () => {
+  if (leaving) { leaving = false; if (G.on) quit(); return; }
+  if (!G.on) return; history.pushState({ jb: 1 }, '');
+  if (!$('#sheet').classList.contains('hidden')) return shut();
+  if (window.JONB && JONB.isOpen()) { JONB.close(); return unpause(); } A.stop();
+});
 document.addEventListener('click', (e) => { const s = $('#sheet'); if (e.target === s) return shut(); const b = e.target.closest('[data-a]'); if (b && !b.disabled && A[b.dataset.a]) A[b.dataset.a](b); });
 drawSetup();

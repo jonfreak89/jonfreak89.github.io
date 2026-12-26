@@ -58,7 +58,7 @@ h2 small{font:400 13px var(--bd);color:var(--muted)}
 .gbar{display:flex;align-items:center;gap:8px}
 .gbar .x{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);font-size:18px;flex:none}
 .turn{flex:1;min-width:0;text-align:center;font:800 20px var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gbar .n{min-width:44px;text-align:right;color:var(--muted);font-size:13.5px;flex:none}
+.gbar .n{min-width:44px;text-align:left;color:var(--muted);font-size:13.5px;flex:none}
 .scores{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.scores::-webkit-scrollbar{display:none}
 .sc{flex:none;background:rgba(255,255,255,.08);border:1.5px solid transparent;border-radius:99px;padding:4px 10px;font-size:14px;color:var(--muted)}.sc.me{border-color:var(--c);color:var(--text)}.sc b{color:var(--text)}
 .qc{flex:1;margin:12px 0;border-radius:24px;padding:20px 18px 18px;display:flex;flex-direction:column;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 27%,var(--bg2)),var(--bg2) 65%)}
@@ -158,7 +158,7 @@ body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transfor
   <p class="note" style="text-align:center">🔊 Zet je volume hoog of koppel een bluetoothbox.</p>
 </div>
 <div id="game" class="wrap hidden">
-  <div class="gbar"><button class="x" data-a="stop" aria-label="Stoppen">✕</button><div class="turn" id="turn"></div><div class="n" id="num"></div></div>
+  <div class="gbar"><div class="n" id="num"></div><div class="turn" id="turn"></div><button class="jb-pz" data-a="stop" aria-label="Pauze"></button></div>
   <div class="decor" id="decor"><div class="dsc"></div><div class="dtx"></div></div>
   <div class="scores" id="scores"></div>
   <div class="qc" id="card"></div>
@@ -169,6 +169,7 @@ body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transfor
 <script src="/hitster/festivals.js"></script>
 <script src="/hitster/muziek.js"></script>
 <script src="teksten.js"></script>
+<script src="/hitster/zalen.js"></script>
 <script src="decor.js"></script>
 <script src="spel.js"></script>
 </body>

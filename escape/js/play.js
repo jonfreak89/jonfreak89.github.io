@@ -92,7 +92,7 @@
     render();
   }
 
-  const head = (v) => `<div class="bar"><div class="logo">Tijd<b>scheur</b></div><div class="t" id="t">${mmss(v.left)}</div></div>`;
+  const head = (v) => `<div class="bar"><div class="logo">Tijd<b>scheur</b></div><div class="t" id="t">${mmss(v.left)}</div>${v.phase === 'play' && v.me && v.me.gm ? '<button class="jb-pz" id="pause" aria-label="Pauze"></button>' : ''}</div>`;
 
   function controls(v) {
     const c = v.ctl || {};
@@ -132,8 +132,25 @@
       h.textContent = 'Zeker weten? Tik nog een keer (−45 s)';
       setTimeout(() => { if (hintArm && Date.now() - hintArm >= 4000) { hintArm = 0; key = ''; render(); } }, 4100);
     };
-    const pz = $('#pause'); if (pz) pz.onclick = () => act('pause');
+    const pz = $('#pause'); if (pz) pz.onclick = () => { if (view.paused) pauseMenu(); else act('pause'); };
   }
+
+  // pauze en terug: hetzelfde menu als in de andere spellen (jonb.js)
+  if (J) J.style();
+  function pauseMenu() {
+    const v = view;
+    if (!J || !v || !v.me) return;
+    const on = v.phase === 'play' && !!v.paused;
+    if (!v.me.gm) return J.pauzeGast(on);
+    const go = (a) => () => { act('pause'); act(a); };
+    J.pauzeSync(on, () => ({ phone: true, resume: () => act('pause'), hint: v.hintsLeft ? { note: '−45 s', act: go('hint') } : null,
+      skip: { label: 'Puzzel overslaan', act: go('skip'), sure: 'Dat kost twee minuten.' }, stop: { act: go('stop'), sure: 'Iedereen gaat terug naar de start van de missie.' } }));
+  }
+  if (J) J.terug(() => {
+    if (editing) { editing = false; key = ''; return render(); }
+    if (view && view.me && view.me.gm && view.phase === 'play') return act('pause');
+    J.verlaat();
+  });
 
   function update(v) {
     const c = v.ctl || {};
@@ -182,8 +199,7 @@
           ${clues.map((c) => `<div class="clue" style="${c.c ? '--c:' + ESC_COL(c.c) : ''}"><b>${esc(c.t)}</b>${esc(c.x)}</div>`).join('')}
           ${v.hint ? `<div class="hintbox">💡 ${esc(v.hint)}</div>` : ''}
           <div class="ctl">${controls(v)}</div>`}
-          <div class="foot">${v.paused || v.solved ? '' : `<button class="btn ghost small" id="hint" ${v.hintsLeft ? '' : 'disabled'}>${v.hintsLeft ? '💡 Hint (kost 45 s)' : 'Geen hints meer'}</button>`}
-          ${me.gm ? `<button class="btn ghost small" id="pause">${v.paused ? '▶ Hervatten' : '⏸ Pauze'}</button>` : ''}</div>`;
+          <div class="foot">${v.paused || v.solved ? '' : `<button class="btn ghost small" id="hint" ${v.hintsLeft ? '' : 'disabled'}>${v.hintsLeft ? '💡 Hint (kost 45 s)' : 'Geen hints meer'}</button>`}</div>`;
       } else {
         const e = v.end;
         screen.innerHTML = `<div class="bar"><div class="logo">Tijd<b>scheur</b></div></div><div class="center"><div class="ava">${e.won ? '🎉' : '🌀'}</div><h1>${e.won ? 'De scheur is dicht!' : 'Opgeslokt'}</h1>
@@ -192,6 +208,7 @@
       }
       wire(v);
     }
+    pauseMenu();
     if (v.phase === 'play' && !v.solved && !v.paused) update(v);
     if (v.fx && v.fx.n !== lastFx) {
       const first = lastFx === 0;

@@ -288,6 +288,7 @@
       if (m.a === 'begin') return gm && E.begin();
       if (m.a === 'pause') return gm && E.pause();
       if (m.a === 'skip') return gm && E.skip();
+      if (m.a === 'stop') return gm && s.phase === 'play' && E.lobby();
       if (m.a === 'again') return gm && (s.phase === 'won' || s.phase === 'lost') && E.lobby();
       if (m.a === 'hint') return E.hint();
       if (m.a === 'profile') { if (s.phase === 'lobby') { p.name = String(m.name || p.name).trim().slice(0, 14) || p.name; p.avatar = String(m.avatar || p.avatar).slice(0, 8); E.changed(); } return; }

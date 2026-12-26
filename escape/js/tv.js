@@ -188,6 +188,7 @@
     if (lastLeft != null && v.phase === 'play' && lastLeft - left > 4000) { const p = $('#pen'); p.textContent = '−' + Math.round((lastLeft - left) / 5000) * 5 + ' s'; clearTimeout(penT); penT = setTimeout(() => { p.textContent = ''; }, 2500); }
     lastLeft = left;
     $('#overlay').hidden = !(v.phase === 'play' && v.paused);
+    if (!v.paused && window.JONB) JONB.pauzeSync(false);
     clock();
   }
   function flash(c) { document.body.classList.remove('bad', 'good'); void document.body.offsetWidth; document.body.classList.add(c); setTimeout(() => document.body.classList.remove(c), 800); }
@@ -252,37 +253,29 @@
   // ---------- afstandsbediening ----------
   if (window.JONB) {
     const J = window.JONB;
-    const sure = (title, sub, emoji, label, act) => J.menu({ title, sub, items: [{ emoji, label, act }, { emoji: '✕', label: 'Toch niet' }], focus: 1 });
-    const open = (last) => {
+    const open = (back) => {
       Snd.unlock();
-      const s = engine.s, items = [];
-      let title = 'Tijdscheur', sub = '';
-      if (s.phase === 'lobby') {
-        const n = engine.active().length;
-        title = 'Klaar voor de missie?';
-        sub = n ? `${n} ${n === 1 ? 'speler doet' : 'spelers doen'} mee.` : 'Scan eerst de QR-code met je telefoon om mee te doen.';
-        items.push({ emoji: '▶️', label: 'Start de missie', note: n ? '' : 'nog geen spelers', disabled: !n, act: () => engine.start() });
-      } else if (s.phase === 'intro') {
-        items.push({ emoji: '⏩', label: 'Intro overslaan', act: () => engine.begin() });
-      } else if (s.phase === 'play') {
-        title = s.paused ? 'Pauze' : 'Spelleider';
-        items.push({ emoji: s.paused ? '▶️' : '⏸️', label: s.paused ? 'Hervatten' : 'Pauze', act: () => engine.pause() });
-        if (!s.paused) {
-          items.push({ emoji: '💡', label: 'Hint', note: '−45 s', act: () => engine.hint() });
-          items.push({ emoji: '⏭️', label: 'Puzzel overslaan', note: '−2 min', act: () => sure('Puzzel overslaan?', 'Dat kost twee minuten.', '⏭️', 'Ja, overslaan', () => engine.skip()) });
-        }
-        items.push({ emoji: '🛑', label: 'Stoppen', act: () => sure('Missie stoppen?', 'Iedereen gaat terug naar de lobby.', '🛑', 'Ja, stoppen', () => engine.lobby()) });
-      } else {
-        title = s.phase === 'won' ? 'Gelukt!' : 'Opgeslokt';
-        items.push({ emoji: '🔁', label: 'Nog een keer', act: () => engine.lobby() });
-      }
-      const home = J.homeItem();
-      home.label = 'Terug naar het menu';
-      if (s.phase === 'play') home.act = () => sure('Terug naar het menu?', 'De missie wordt bewaard: kom je terug, dan staat hij gepauzeerd klaar.', '↩', 'Naar het menu', J.leave);
-      items.push(home, { emoji: '✕', label: 'Sluiten' });
-      J.menu({ title, sub, items, focus: last ? items.length - 2 : 0 });
+      const s = engine.s;
+      if (s.phase === 'play') return pause();
+      const n = engine.active().length, home = J.homeItem();
+      home.label = 'Naar jonb.be'; home.note = '';
+      const items = [s.phase === 'lobby' ? { emoji: '▶️', label: 'Start de missie', note: n ? '' : 'nog geen spelers', disabled: !n, act: () => engine.start() }
+        : s.phase === 'intro' ? { emoji: '⏭️', label: 'Intro overslaan', act: () => engine.begin() } : { emoji: '🔁', label: 'Nog een keer', act: () => engine.lobby() }, home, { emoji: '✕', label: 'Sluiten' }];
+      J.menu({ title: s.phase === 'lobby' ? 'Klaar voor de missie?' : s.phase === 'intro' ? 'Tijdscheur' : s.phase === 'won' ? 'Gelukt!' : 'Opgeslokt',
+        sub: s.phase !== 'lobby' ? '' : n ? `${n} ${n === 1 ? 'speler doet' : 'spelers doen'} mee.` : 'Scan eerst de QR-code met je telefoon om mee te doen.', items, focus: back ? 1 : 0 });
     };
-    J.init({ id: 'escape', onOk: () => open(false), onBack: () => open(true) });
+    const on = () => { if (engine.s.paused) engine.pause(); };
+    const pause = () => {
+      if (!engine.s.paused) engine.pause();
+      J.pauze({
+        resume: on,
+        hint: { note: '−45 s', act: () => { on(); engine.hint(); } },
+        skip: { label: 'Puzzel overslaan', act: () => { on(); engine.skip(); }, sure: 'Dat kost twee minuten.' },
+        stop: { act: () => { on(); engine.lobby(); }, sure: 'Iedereen gaat terug naar de start van de missie.' },
+        home: { act: J.leave, sure: 'De missie wordt bewaard. Kom je terug, dan staat hij op pauze klaar.' },
+      });
+    };
+    J.init({ id: 'escape', onOk: () => { Snd.unlock(); const s = engine.s; if (s.phase === 'intro') return engine.begin(); if (s.phase === 'play' && s.paused) return engine.pause(); open(false); }, onBack: () => open(true), onPause: () => { if (engine.s.phase === 'play') engine.pause(); } });
   }
 
   render();
