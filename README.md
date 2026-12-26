@@ -57,6 +57,7 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 
 - Kaart **Jukebox** in het menu, adres `jonb.be/jukebox`. Op de tv toont OK een QR-code, net als bij Café.
 - `jukebox/index.html` is het scherm, `jukebox/spel.js` de spellen, `jukebox/teksten.js` de vragen en stellingen.
+- `jukebox/decor.js` is het decor boven het spel: op een festival het podium van de band (uit `festivals.js`), anders een zaal per pakket (`PACK_VEN`). Bij meerdere pakketten blijft het een café tot het antwoord, want het decor zou het jaar verklappen.
 - Deelt met Draaitafel: `/hitster/songs.js`, `/hitster/festivals.js` en `/hitster/muziek.js` (pakketten, festivals, Deezer).
   Een nieuw nummer, pakket of festival in Draaitafel zit dus vanzelf ook in Jukebox. De naam van een nieuw pakket moet wel in `teksten.js` bij `packs`.
 - Spellen: Tijdlijn, Door elkaar (16 soorten), Hete aardappel, Soundtrack van…, Hitbattle.

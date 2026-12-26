@@ -110,7 +110,7 @@ function setVol() { try { audio.volume = songNorm; } catch (e) {} }
 let stopT = 0, cur = null, rateT = 0;
 function hush() { clearTimeout(stopT); clearInterval(rateT); try { audio.pause(); } catch (e) {} }
 function play(s, o) {   // o: {at: start, len: stop na zoveel seconden, rate: snelheid, loop}
-  o = o || {}; hush(); if (!s) return; cur = s; heard(s); songNorm = normOf(s.key);
+  o = o || {}; hush(); if (!s) return; cur = s; decPlay(s); heard(s); songNorm = normOf(s.key);
   const go = (url) => {
     try { audio.loop = !o.len; audio.src = url + (o.at ? '#t=' + o.at : ''); audio.preservesPitch = audio.webkitPreservesPitch = audio.mozPreservesPitch = !o.rate; audio.playbackRate = o.rate || 1; } catch (e) {}
     setVol(); const p = audio.play(); if (p && p.catch) p.catch((e) => { if (e && e.name === 'NotAllowedError') FE.toast('Tik op ▶ om te luisteren'); });
@@ -176,12 +176,12 @@ const shut = () => $('#sheet').classList.add('hidden');
 const G = { on: false, game: '', P: [], turn: 0, n: 0, tok: 0, next: null, R: null };
 const who = (i) => G.P[(i == null ? G.turn : i) % G.P.length];
 const team = () => np() < 1;
-const bar = (label, right) => { $('#turn').innerHTML = label; $('#num').textContent = right || ''; };
+const bar = (label, right) => { if (!cur) decTurn(); else decor(); $('#turn').innerHTML = label; $('#num').textContent = right || ''; };
 const pl = (p) => p.av + ' ' + esc(p.n);
 function scores(val, me) { $('#scores').innerHTML = G.P.length < 2 && G.game !== 'mix' ? '' : G.P.map((p) => `<span class="sc${p === (me || who()) ? ' me' : ''}">${p.av} ${esc(p.n)} <b>${val ? val(p) : p.s}</b></span>`).join(''); const m = $('#scores .me'); if (m && m.offsetLeft > innerWidth - 110) $('#scores').scrollLeft = m.offsetLeft - 60; }
 function card(h, c, anim) { const e = $('#card'); if (c) { document.documentElement.style.setProperty('--c', c); } e.innerHTML = h; if (anim !== false) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); if (scrollY > 40) scrollTo(0, 0); } }
 const disc = (sm) => `<div class="disc${sm ? ' sm' : ''}"></div>`;
-const songBox = (s) => `<div class="song"><div class="cv" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}">${s.cover ? '' : '🎵'}</div><div><div class="y">${s.year || ''}</div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div></div></div>`;
+const songBox = (s) => `<div class="song"><div class="cv" style="${s.cover ? `background-image:url('${esc(s.cover)}')` : ''}">${s.cover ? '' : '🎵'}</div><div><div class="y">${s.year || ''}</div><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div>${actLine(s)}</div></div>`;
 const links = (s) => `<div class="links"><button data-a="replay">⏯ Muziek</button><a href="${spot(s)}" target="_blank" rel="noopener">Spotify</a><button data-a="flag">🚩 Klopt niet</button></div>`;
 const loading = (c) => card(`<div class="mid"><span class="wait"></span><p class="how">Nummers opzoeken…</p></div>`, c);
 const noNet = () => card(`<div class="mid"><div class="big">📡</div><p class="q">Geen nummers gevonden</p><p class="how">Kijk je internet na, of kies andere muziek.</p></div><div class="area"><button class="act" data-a="retry">Opnieuw proberen</button></div>`);
@@ -192,7 +192,7 @@ function every(ms, f) { const k = G.tok, R = G.R, iv = setInterval(() => { if (k
 const plus = (n) => n > 0 ? '+' + n + (n === 1 ? ' punt' : ' punten') : n < 0 ? '−' + -n + ' punt' : 'Geen punten';
 /* juist of fout, met het nummer erbij */
 function result(o) {   // o: {song, good, txt, pts, extra, next}
-  G.R.done = true; G.R.shown = o.song; if (!o.keep) play(o.song, { at: 0 });
+  G.R.done = true; G.R.shown = o.song; if (!o.keep) play(o.song, { at: 0 }); decShow(o.song, o.good);
   card(`<span class="badge">${G.R.badge || ''}</span><div class="mid"><div class="res ${o.good == null ? '' : o.good ? 'g' : 'b'}">${o.txt}</div>${o.pts == null ? '' : `<div class="pts">${o.pts}</div>`}${songBox(o.song)}${o.extra || ''}${links(o.song)}</div><div class="area"><button class="act huge" data-a="next">${o.next || 'Volgende ▶'}</button></div>`);
 }
 /* vier titels waarvan één juist */
@@ -216,19 +216,22 @@ function begin() {
   G.P = (team() ? [{ n: 'Samen', av: '🎧' }] : cfg.players).map((p, i) => ({ n: p.n, av: p.av, c: PAL[i % PAL.length], s: 0, line: [], star: 2, lives: cfg.lives, row: 0 }));
   want = { bom: 9, battle: 6, tijdlijn: 4 }[G.game] || 5;
   $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); scrollTo(0, 0); history.pushState({ jb: 1 }, ''); awake(); pool(); pump();
+  G.over = false; G.B = null; G.seen = new Set(); decTurn();
+  if (cfg.fest) { bar('Aan de ingang', ''); $('#scores').innerHTML = ''; return card(poster() + '<div class="area"><button class="act huge" data-a="enter">Naar binnen ▶</button></div>', festMeta(cfg.fest)[5]); }
   MAIN[G.game].start();
 }
-function quit() { G.on = false; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
+const ENTER = () => { if (G.in === G.tok) return; G.in = G.tok; MAIN[G.game].start(); };
+function quit() { G.on = false; dK = ''; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
 const cnt = (n, u) => n + ' ' + (n === 1 ? { punten: 'punt', kaarten: 'kaart', levens: 'leven' }[u] || u : u);
 function podium(val, unit, title) {
   G.over = true; hush(); const L = G.P.slice().sort((a, b) => val(b) - val(a)), top = val(L[0]), win = L.filter((p) => val(p) === top);
   FE.win(''); try { FE.burst({ n: 40 }); } catch (e) {}
-  bar('Einde', ''); $('#scores').innerHTML = '';
-  card(`<div class="mid" style="flex:none"><div class="big">🏆</div><p class="q" style="margin:0">${title || (team() ? 'Samen ' + cnt(top, unit) : win.length > 1 ? 'Gelijkspel: ' + win.map((p) => esc(p.n)).join(', ').replace(/, ([^,]*)$/, ' en $1') : esc(win[0].n) + ' wint!')}</p></div>
+  G.R = null; cur = null; bar('Einde', ''); $('#scores').innerHTML = '';
+  card(`<div class="mid" style="flex:none"><div class="big">🏆</div><p class="q" style="margin:0">${title || (team() ? 'Samen ' + cnt(top, unit) : win.length > 1 ? 'Gelijkspel: ' + win.map((p) => esc(p.n)).join(', ').replace(/, ([^,]*)$/, ' en $1') : esc(win[0].n) + ' wint ' + esc(venAt()) + '!')}</p></div>
     ${team() ? '' : L.map((p) => { const r = 1 + L.filter((x) => val(x) > val(p)).length; return `<div class="rank"><span class="m">${['🥇', '🥈', '🥉'][r - 1] || r}</span>${pl(p)}<b>${cnt(val(p), unit)}</b></div>`; }).join('')}
-    <div class="area"><button class="act huge" data-a="again">Nog een keer</button><button class="gh" data-a="quit">Ander spel of andere muziek</button></div>`, '#ffc53d');
+    ${seenList()}<div class="area"><button class="act huge" data-a="again">Nog een keer</button><button class="gh" data-a="quit">Ander spel of andere muziek</button></div>`, '#ffc53d');
 }
-const MAIN = {}, A = {};   // A: acties van knoppen
+const MAIN = {}, A = { enter: ENTER };   // A: acties van knoppen
 
 /* ================= 🎲 DOOR ELKAAR ================= */
 const BUILD = {
@@ -260,9 +263,9 @@ MAIN.mix = {
     const tok = ++G.tok; G.R = null; scores(); bar(pl(who()), cfg.len ? G.n + 1 + '/' + cfg.len * G.P.length : '#' + (G.n + 1)); let R;
     const nx = G.next; G.next = null; const lt = setTimeout(() => { if (tok === G.tok) loading(); }, 120);
     try { R = await (nx || buildRound()); } catch (e) { clearTimeout(lt); if (tok === G.tok) noNet(); return; }
-    clearTimeout(lt); if (tok !== G.tok) return; G.R = R; G.n++; const K = KIND[R.k]; R.badge = K.e + ' ' + K.n; decSel = 0; if (R.k === 'hl' && G.hl && G.hl.year !== R.song.year) R.prev = G.hl;
+    clearTimeout(lt); if (tok !== G.tok) return; G.R = R; G.n++; decTurn(); const K = KIND[R.k]; R.badge = K.e + ' ' + K.n; decSel = 0; if (R.k === 'hl' && G.hl && G.hl.year !== R.song.year) R.prev = G.hl;
     const all = ['buzz', 'who', 'herd'].includes(R.k), P = who(); if (all) { $('#turn').textContent = 'Iedereen'; scores(null, {}); }
-    card(`<span class="badge">${R.badge}</span><div class="mid"><div class="big">${all || team() ? K.e : P.av}</div><p class="q" style="margin:0">${all ? 'Iedereen speelt mee' : team() ? K.n : esc(P.n) + ' is aan de beurt'}</p><p class="how">${K.how}</p></div><div class="area"><button class="act huge" data-a="go">${['vibe', 'bluf'].includes(R.k) ? 'Ik ben ' + esc(P.n) + ', toon' : '▶ Start'}</button></div>`, K.c);
+    card(`<span class="badge">${R.badge}</span><div class="mid"><div class="big">${all || team() ? K.e : P.av}</div><p class="q" style="margin:0">${all ? 'Iedereen speelt mee' : team() ? K.n : esc(P.n) + ' ' + V()[5]}</p><p class="how">${K.how}</p></div><div class="area"><button class="act huge" data-a="go">${['vibe', 'bluf'].includes(R.k) ? 'Ik ben ' + esc(P.n) + ', toon' : '▶ Start'}</button></div>`, K.c);
     if (!cfg.len || G.n < cfg.len * G.P.length) { G.next = buildRound(); G.next.catch(() => {}); }
   },
   next() { if (G.R && G.R.k === 'hl') G.hl = G.R.song; G.turn++; this.go(); },
@@ -306,17 +309,17 @@ A.ans = (e) => {
 A.snipre = () => play(G.R.song, { len: SNIP[G.R.i] });
 A.snipup = () => { if (G.R.i < SNIP.length - 1) { G.R.i++; SHOW.snip(G.R); } };
 A.zegshow = () => { const R = G.R; R.z = { t: 0, a: 0 }; zeg(); };
-function zeg() { const R = G.R; R.done = true; R.shown = R.song; card(`<span class="badge">${R.badge}</span><div class="mid">${songBox(R.song)}${links(R.song)}<p class="how">Wat was juist?</p></div><div class="area"><div class="two"><button class="opt${R.z.t ? ' right' : ''}" data-a="zegt" data-v="t">${R.z.t ? '✅' : '⬜'} Titel (3)</button><button class="opt${R.z.a ? ' right' : ''}" data-a="zegt" data-v="a">${R.z.a ? '✅' : '⬜'} Artiest (2)</button></div><button class="act huge" data-a="zegok">${R.z.t || R.z.a ? plus(R.z.t * 3 + R.z.a * 2) : 'Niets juist'} ▶</button></div>`, null, false); }
+function zeg() { const R = G.R; R.done = true; R.shown = R.song; if (!DV.open) decShow(R.song); card(`<span class="badge">${R.badge}</span><div class="mid">${songBox(R.song)}${links(R.song)}<p class="how">Wat was juist?</p></div><div class="area"><div class="two"><button class="opt${R.z.t ? ' right' : ''}" data-a="zegt" data-v="t">${R.z.t ? '✅' : '⬜'} Titel (3)</button><button class="opt${R.z.a ? ' right' : ''}" data-a="zegt" data-v="a">${R.z.a ? '✅' : '⬜'} Artiest (2)</button></div><button class="act huge" data-a="zegok">${R.z.t || R.z.a ? plus(R.z.t * 3 + R.z.a * 2) : 'Niets juist'} ▶</button></div>`, null, false); }
 A.zegt = (e) => { G.R.z[e.dataset.v] ^= 1; zeg(); };
 A.zegok = () => { const z = G.R.z; if (!z) return; G.R.z = null; addPts(who(), z.t * 3 + z.a * 2); A.next(); };
 A.trk = (e) => { const s = G.R.songs[+e.dataset.i]; if (cur === s && !audio.paused) hush(); else play(s, { at: G.game === 'mix' ? 5 : 0 }); };
 A.ordpick = (e) => { const R = G.R, i = +e.dataset.i, k = R.pick.indexOf(i); if (k >= 0) R.pick.splice(k, 1); else R.pick.push(i); SHOW.order(R); };
-A.ordok = () => { const R = G.R; if (R.done || R.pick.length < 4) return; R.done = true; const good = R.songs.map((_, i) => i).sort((a, b) => R.songs[a].year - R.songs[b].year); let n = 0; R.pick.forEach((x, i) => { if (good[i] === x) n++; }); const p = n === 4 ? 5 : n; addPts(who(), p); scores(); R.shown = cur;
+A.ordok = () => { const R = G.R; if (R.done || R.pick.length < 4) return; R.done = true; const good = R.songs.map((_, i) => i).sort((a, b) => R.songs[a].year - R.songs[b].year); let n = 0; R.pick.forEach((x, i) => { if (good[i] === x) n++; }); const p = n === 4 ? 5 : n; addPts(who(), p); scores(); R.shown = null; decShow(cur, n >= 2);
   card(`<span class="badge">${R.badge}</span><div class="mid" style="flex:none"><div class="res ${n >= 2 ? 'g' : 'b'}">${n === 4 ? 'Alles juist!' : n + ' op de juiste plaats'}</div><div class="pts">${plus(p)}</div></div><div class="area">${good.map((x, i) => trk(R.songs[x], x, { right: `<span class="k${R.pick[i] === x ? ' on' : ''}">${R.songs[x].year}</span>` })).join('')}<button class="act huge" data-a="next">Volgende ▶</button></div>`); };
 A.tmup = () => { if (G.R.i < 2) { G.R.i++; SHOW.tm(G.R); } };
 A.scpick = (e) => { const R = G.R; if (R.done) return; const ok = R.songs[+e.dataset.i] === R.song; addPts(who(), ok ? 3 : 0); scores(); result({ song: R.song, good: ok, txt: ok ? 'Juist!' : 'Helaas, het was dit nummer', pts: plus(ok ? 3 : 0), extra: `<p class="how">🎞️ <b>${esc(R.name)}</b></p>` }); };
 A.buzz = (e) => { const R = G.R; if (R.b) return; const P = G.P[+e.dataset.i]; R.b = P; hush(); try { navigator.vibrate && navigator.vibrate(90); } catch (x) {} blip(660, .25, .2, 'triangle'); card(`<span class="badge">${R.badge}</span><div class="mid"><div class="big">${P.av}</div><p class="q" style="margin:0">${esc(P.n)} was eerst!</p><p class="how">Zeg de titel en de artiest.</p></div><div class="area"><button class="act huge" data-a="bzshow">Toon het antwoord</button></div>`, P.c); };
-A.bzshow = () => { const R = G.R; play(R.song); R.done = true; R.shown = R.song; card(`<span class="badge">${R.badge}</span><div class="mid">${songBox(R.song)}${links(R.song)}<p class="how">Had <b>${esc(R.b.n)}</b> het juist?</p></div><div class="area two"><button class="opt" data-a="bzok" data-v="3">✅ Juist (+3)</button><button class="opt" data-a="bzok" data-v="-1">❌ Fout (−1)</button></div>`); };
+A.bzshow = () => { const R = G.R; play(R.song); R.done = true; R.shown = R.song; decShow(R.song); card(`<span class="badge">${R.badge}</span><div class="mid">${songBox(R.song)}${links(R.song)}<p class="how">Had <b>${esc(R.b.n)}</b> het juist?</p></div><div class="area two"><button class="opt" data-a="bzok" data-v="3">✅ Juist (+3)</button><button class="opt" data-a="bzok" data-v="-1">❌ Fout (−1)</button></div>`); };
 A.bzok = (e) => { if (!G.R.b) return; addPts(G.R.b, +e.dataset.v); G.R.b = null; A.next(); };
 A.nobuzz = () => result({ song: G.R.song, txt: 'Niemand!', keep: 1 });
 A.whocount = () => count3(() => { const R = G.R; card(`<span class="badge">${R.badge}</span><p class="q">${esc(R.q)}</p><p class="how">Wie kreeg de meeste vingers? Die krijgt een punt en legt uit waarom.</p><div class="area"><div class="tiles">${G.P.map((p, i) => `<button class="opt" data-a="whopick" data-i="${i}">${pl(p)}</button>`).join('')}</div><button class="gh" data-a="next">Gelijk, volgende ▶</button></div>`); });
@@ -343,7 +346,7 @@ MAIN.tijdlijn = {
     const tok = ++G.tok, P = who(); G.R = null; bar(pl(P), 'tot ' + cfg.goal); scores((p) => p.line.length, P); let s; const lt = setTimeout(() => { if (tok === G.tok) loading(); }, 120);
     try { s = await take(); } catch (e) { clearTimeout(lt); if (tok === G.tok) noNet(); return; }
     clearTimeout(lt); if (tok !== G.tok) return; G.R = { k: 'tl', song: s, slot: -1, badge: '🃏 Tijdlijn' };
-    card(`<span class="badge">🃏 Tijdlijn</span><div class="mid"><div class="big">${P.av}</div><p class="q" style="margin:0">${team() ? 'Nieuw nummer' : esc(P.n) + ' is aan de beurt'}</p><p class="how">${give(P)}</p></div>${P.line.length > 1 ? '' : '<p class="how" style="text-align:center">Luister, en leg het nummer op de juiste plek tussen je kaarten.</p>'}<div class="area"><button class="act huge" data-a="tlgo">▶ Speel het nummer</button></div>`, P.c);
+    card(`<span class="badge">🃏 Tijdlijn</span><div class="mid"><div class="big">${P.av}</div><p class="q" style="margin:0">${team() ? 'Nieuw nummer' : esc(P.n) + ' ' + V()[5]}</p><p class="how">${give(P)}</p></div>${P.line.length > 1 ? '' : '<p class="how" style="text-align:center">Luister, en leg het nummer op de juiste plek tussen je kaarten.</p>'}<div class="area"><button class="act huge" data-a="tlgo">▶ Speel het nummer</button></div>`, P.c);
   },
   draw(a) {
     const R = G.R, L = who().line, sl = (i) => `<button class="slot${R.slot === i ? ' on' : ''}" data-a="slot" data-i="${i}">${R.slot === i ? '📍 Hier' : i === 0 ? 'Ouder' : i === L.length ? 'Nieuwer' : 'Hiertussen'}</button>`;
@@ -356,7 +359,7 @@ A.slot = (e) => { G.R.slot = +e.dataset.i; MAIN.tijdlijn.draw(false); };
 A.tlskip = async () => { const P = who(), R = G.R; if (!P.star || R.busy) return; R.busy = 1; P.star--; hush(); const tok = G.tok; try { const s = await take(); if (tok !== G.tok) return; R.song = s; R.slot = -1; R.busy = 0; play(s); MAIN.tijdlijn.draw(false); } catch (e) { if (tok === G.tok) noNet(); } };
 A.tlok = () => {
   const R = G.R, P = who(), L = P.line, i = R.slot; if (R.done || i < 0) return; R.done = true; R.shown = R.song; const y = R.song.year, ok = (!L[i - 1] || L[i - 1].year <= y) && (!L[i] || L[i].year >= y);
-  if (ok) { L.splice(i, 0, R.song); FE.ok(''); } else FE.bad(''); scores((p) => p.line.length, P);
+  if (ok) { L.splice(i, 0, R.song); FE.ok(''); } else FE.bad(''); scores((p) => p.line.length, P); decShow(R.song, ok);
   card(`<span class="badge">🃏 Tijdlijn</span><div class="mid" style="flex:none"><div class="res ${ok ? 'g' : 'b'}">${ok ? 'Juist, kaart erbij!' : 'Helaas, geen kaart'}</div>${songBox(R.song)}${links(R.song)}</div><div class="line">${L.map((s) => row(s, s === R.song)).join('')}</div><div class="stick"><button class="gh" style="background:#4b2c4f" data-a="tlstar">🎙️ Titel en artiest gezegd: +1 ⭐</button><button class="act huge" data-a="next">Volgende ▶</button></div>`);
 };
 A.tlstar = (e) => { if (G.R.st) return; G.R.st = 1; who().star++; e.disabled = true; e.textContent = '⭐ Ster verdiend (' + who().star + ')'; FE.pick(''); };
@@ -366,22 +369,22 @@ const alive = () => G.P.filter((p) => p.lives > 0);
 MAIN.bom = {
   start() { G.over = false; G.turn = Math.floor(Math.random() * G.P.length); this.go(); },
   async go() {
-    hush(); cur = null; clearTimeout(G.bt); const a = alive(); if (a.length < 2) return podium((p) => p.lives, 'levens', esc(a[0].n) + ' overleeft de bom!');
+    hush(); cur = null; clearTimeout(G.bt); const a = alive(); if (a.length < 2) return podium((p) => p.lives, 'levens', esc(a[0].n) + ' overleeft ' + esc(venAt()) + '!');
     while (who().lives < 1) G.turn++; const tok = ++G.tok, P = who(); G.R = null; bar(pl(P), ''); this.sc(); loading('#ff6b4a'); const t0 = Date.now();
     pump(); while (BUF.length < 6 && Date.now() - t0 < 15000 && netBad < 6) { pump(); await wait(120); if (tok !== G.tok) return; }
     if (BUF.length < 2) return noNet();
-    card(`<span class="badge">💣 Hete aardappel</span><div class="mid"><div class="bomb">💣</div><p class="q" style="margin:0">${esc(P.n)} begint</p><p class="how">Beantwoord de vraag en geef de gsm <b>snel</b> door. Niemand weet wanneer hij ontploft.</p></div><div class="area"><button class="act huge" data-a="bomgo">Steek aan 🔥</button></div>`);
+    card(`<span class="badge">💣 Hete aardappel</span><div class="mid"><div class="bomb">${V()[8][0]}</div><p class="q" style="margin:0">${esc(P.n)} begint</p><p class="how">Deze gsm is nu een <b>${V()[8][1]}</b>. Beantwoord de vraag en geef hem <b>snel</b> door. Niemand weet wanneer hij ontploft.</p></div><div class="area"><button class="act huge" data-a="bomgo">Steek aan 🔥</button></div>`);
   },
   sc() { scores((p) => p.lives > 0 ? '❤️'.repeat(p.lives) : '💀'); },
   async ask() {
     const tok = G.tok, P = who(); bar(pl(P), '💣'); this.sc(); let s; try { s = BUF.length ? BUF.shift() : await take(); } catch (e) { clearTimeout(G.bt); if (tok === G.tok) { G.tok++; noNet(); } return; } pump(); if (tok !== G.tok || G.boom) return;
     const f = Math.random() < .3 ? 'artist' : 'title'; G.R = Object.assign({ song: s, badge: '💣' }, options(s, f)); play(s);
-    card(`<p class="q" style="margin-top:0">${f === 'artist' ? 'Wie zingt dit?' : 'Welk nummer is dit?'}</p><div class="mid"><div class="bomb">💣</div></div><div class="area">${optBtns(G.R.options)}</div>`);
+    card(`<p class="q" style="margin-top:0">${f === 'artist' ? 'Wie zingt dit?' : 'Welk nummer is dit?'}</p><div class="mid"><div class="bomb">${V()[8][0]}</div></div><div class="area">${optBtns(G.R.options)}</div>`);
   },
   ans(e) {
     const R = G.R; if (!R || R.done || G.boom) return; R.done = true; const ok = R.options[+e.dataset.i] === R.answer; e.classList.add(ok ? 'right' : 'wrong'); const tok = G.tok;
     if (ok) { let k = G.turn; do { k++; } while (who(k).lives < 1); G.to = k; const P = who(k);   // tot de ander "Ik heb hem" tikt, houdt de gever de bom vast
-      try { navigator.vibrate && navigator.vibrate(40); } catch (x) {} card(`<div class="mid"><div class="bomb">💣</div><p class="q" style="margin:0">Geef door aan ${esc(P.n)}!</p></div><div class="area"><button class="act huge" style="padding:34px" data-a="bomhave">${P.av} Ik heb hem!</button></div>`, P.c); }
+      try { navigator.vibrate && navigator.vibrate(40); } catch (x) {} card(`<div class="mid"><div class="bomb">${V()[8][0]}</div><p class="q" style="margin:0">Geef door aan ${esc(P.n)}!</p></div><div class="area"><button class="act huge" style="padding:34px" data-a="bomhave">${P.av} Ik heb hem!</button></div>`, P.c); }
     else { document.querySelectorAll('[data-a="ans"]').forEach((b) => { if (R.options[+b.dataset.i] === R.answer) b.classList.add('right'); }); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (x) {} setTimeout(() => { if (tok === G.tok && !G.boom && G.on) this.ask(); }, 1500); }
   },
   light() {
@@ -399,7 +402,7 @@ MAIN.battle = {
   async start() { G.over = false; const tok = G.tok; bar('Hitbattle', ''); $('#scores').innerHTML = ''; loading('#ff8f5a'); let L; try { L = await takeN(cfg.size, (s, o) => !o.some((x) => norm(x.artist) === norm(s.artist) && pool().length > 60)); } catch (e) { if (tok === G.tok) noNet(); return; } if (tok !== G.tok) return; G.B = { now: L, win: [], i: 0 }; this.go(); },
   go() {
     hush(); cur = null; const B = G.B; if (B.i >= B.now.length) { B.now = B.win; B.win = []; B.i = 0; }
-    if (B.now.length === 1) { const s = B.now[0]; G.over = true; G.R = { songs: [s], shown: s, badge: '🏆' }; play(s); FE.win(''); try { FE.burst({ n: 40 }); } catch (e) {} bar('Winnaar', ''); return card(`<div class="mid"><div class="big">🏆</div><p class="q" style="margin:0">Het beste nummer van deze tafel</p>${songBox(s)}${links(s)}</div><div class="area"><button class="act huge" data-a="again">Nog een battle</button><button class="gh" data-a="quit">Ander spel of andere muziek</button></div>`, '#ffc53d'); }
+    if (B.now.length === 1) { const s = B.now[0]; G.over = true; G.R = { songs: [s], shown: s, badge: '🏆' }; play(s); decShow(s); FE.win(''); try { FE.burst({ n: 40 }); } catch (e) {} bar('Winnaar', ''); return card(`<div class="mid"><div class="big">🏆</div><p class="q" style="margin:0">Het beste nummer ${esc(venAt())}</p>${songBox(s)}${links(s)}</div><div class="area"><button class="act huge" data-a="again">Nog een battle</button><button class="gh" data-a="quit">Ander spel of andere muziek</button></div>`, '#ffc53d'); }
     const n = B.now.length, nm = { 2: 'Finale', 4: 'Halve finale', 8: 'Kwartfinale', 16: 'Eerste ronde' }[n]; G.R = { songs: [B.now[B.i], B.now[B.i + 1]] }; bar('🥊 ' + nm, n > 2 ? B.i / 2 + 1 + '/' + n / 2 : '');
     card(`<p class="q" style="margin-top:0">Welk nummer is het beste?</p><p class="how">Luister naar allebei. Steek dan je hand op voor je favoriet.</p><div class="area">${G.R.songs.map((s, i) => trk(s, i) + `<button class="act" data-a="btwin" data-i="${i}" style="${i ? 'background:var(--cyan)' : ''}">${i ? '👇' : '👆'} Deze wint</button>`).join('<div style="text-align:center;font-weight:800;padding:6px">tegen</div>')}</div>`, '#ff8f5a');
   },
@@ -414,7 +417,7 @@ MAIN.snd = {
     G.R = { q, J, L: G.P.filter((p) => p !== J), i: 0, cards: [], badge: '🎭 Soundtrack van…' }; bar('Jury: ' + pl(J), 'tot ' + cfg.win); scores(null, J);
     card(`<span class="badge">🎭 Soundtrack van…</span><p class="q">${esc(q)}</p><p class="how">Lees luidop voor. <b>${esc(J.n)}</b> is de jury, de rest kiest stiekem een nummer.</p><div class="mid"><div class="big">🤫</div></div><div class="area"><button class="act huge" data-a="sdhand">Geef aan ${pl(G.R.L[0])}</button></div>`, '#ff86d0');
   },
-  hand() { const R = G.R, P = R.L[R.i]; R.hand = R.hand || Array.from({ length: 4 }, () => drawFrom(pool())); bar(pl(P), R.i + 1 + '/' + R.L.length); card(`<span class="badge">🤫 Alleen ${esc(P.n)} kijkt</span><p class="q">${esc(R.q)}</p><div class="area">${R.hand.map((s, i) => `<button class="opt" data-a="sdpick" data-i="${i}">${esc(s.title)}<br><small style="color:var(--muted)">${esc(s.artist)} · ${s.year}</small></button>`).join('')}<button class="gh" data-a="sdnew" ${R.re ? 'disabled' : ''}>🔄 Vier andere (één keer)</button></div>`, P.c); },
+  hand() { const R = G.R, P = R.L[R.i]; R.hand = R.hand || Array.from({ length: 4 }, () => drawFrom(pool())); bar(pl(P), R.i + 1 + '/' + R.L.length); card(`<span class="badge">🤫 Alleen ${esc(P.n)} kijkt</span><p class="q">${esc(R.q)}</p><div class="area">${R.hand.map((s, i) => `<button class="opt" data-a="sdpick" data-i="${i}">${esc(s.title)}<br><small style="color:var(--muted)">${esc(s.artist)} · ${s.year}${actOf(s) && actOf(s).stage ? ' · 🎪 ' + esc(actOf(s).stage) : ''}</small></button>`).join('')}<button class="gh" data-a="sdnew" ${R.re ? 'disabled' : ''}>🔄 Vier andere (één keer)</button></div>`, P.c); },
   jury() { const R = G.R; if (!R.songs) { R.cards = shuffle(R.cards); R.songs = R.cards.map((c) => c.s); } bar('Jury: ' + pl(R.J), ''); card(`<span class="badge">🎭 ${esc(R.J.n)} kiest</span><p class="q">${esc(R.q)}</p><p class="how">Laat elk nummer horen en kies het beste.</p><div class="area">${R.songs.map((s, i) => trk(s, i, { right: `<button class="k" data-a="sdwin" data-i="${i}">🏆 Kies</button>` })).join('')}</div>`, '#ff86d0'); },
   next() { G.turn++; this.go(); },
 };
@@ -442,7 +445,7 @@ A.pack = (e) => { const v = e.dataset.v; cfg.fest = ''; if (!v) cfg.packs = []; 
 A.fest = (e) => { cfg.fest = cfg.fest === e.dataset.v ? '' : e.dataset.v; redo(); };
 A.fy = (e) => { cfg.festYear = +e.dataset.v; redo(); };
 A.start = () => { audio.play().catch(() => {}); hush(); begin(); };
-A.again = () => { G.tok++; const g = MAIN[G.game]; G.turn = 0; G.n = 0; G.next = null; G.P.forEach((p) => { p.s = 0; p.line = []; p.star = 2; p.lives = cfg.lives; p.row = 0; }); G.P.push(G.P.shift()); g.start(); };
+A.again = () => { G.tok++; G.over = false; G.B = null; G.seen = new Set(); cur = null; const g = MAIN[G.game]; G.turn = 0; G.n = 0; G.next = null; G.P.forEach((p) => { p.s = 0; p.line = []; p.star = 2; p.lives = cfg.lives; p.row = 0; }); G.P.push(G.P.shift()); g.start(); };
 A.retry = () => { netBad = 0; if (G.game === 'tijdlijn' && G.P.some((p) => !p.line.length) || G.game === 'battle') return MAIN[G.game].start(); MAIN[G.game].go(); };
 A.replay = () => { const s = (G.R && (G.R.shown || G.R.song)) || cur; if (cur === s && !audio.paused) hush(); else if (cur === s && audio.src && !audio.ended) audio.play().catch(() => {}); else play(s); };
 A.flag = () => { const s = G.R.shown || G.R.song; if (!s) return; sheet(`<h3>Wat klopt er niet?</h3><p class="note" style="margin:0 0 12px">${esc(s.title)} · ${esc(s.artist)} · ${s.year}</p><div class="area" style="padding:0">${[['year', '📅 Jaartal klopt niet'], ['wrong', '🎵 Verkeerd nummer of versie'], ['noplay', '🔇 Speelt niet af'], ['other', '❓ Iets anders']].map(([k, n]) => `<button class="opt" data-a="flagit" data-v="${k}">${n}</button>`).join('')}<button class="gh" data-a="close">Annuleren</button></div>`); };

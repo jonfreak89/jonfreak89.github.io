@@ -117,6 +117,25 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
 .wait{display:inline-block;width:30px;height:30px;border:4px solid var(--c);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,260%)}body .jb-toast.in{transform:translate(-50%,0)}
+/* decor: waar speel je? */
+#game{position:relative}#game::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(100% 50% at 50% 0,color-mix(in srgb,var(--va,#ff4fa3) 46%,transparent),transparent 75%),radial-gradient(80% 40% at 50% 100%,color-mix(in srgb,var(--vb,#42d9e8) 24%,transparent),transparent 72%),var(--bg)}
+.decor{position:relative;flex:none;height:124px;margin-top:10px;border-radius:20px;overflow:hidden;background:var(--bg2)}
+.dsc,.dsc svg{position:absolute;inset:0;width:100%;height:100%;display:block}.decor.new .dsc{animation:dnew .7s ease-out}@keyframes dnew{from{opacity:0;transform:scale(1.12)}}
+.decor::after{content:"";position:absolute;inset:auto 0 0;height:64px;background:linear-gradient(transparent,rgba(8,3,12,.86));pointer-events:none}
+.dtx{position:absolute;left:14px;right:14px;bottom:9px;z-index:1}.dtx b{display:block;font:800 18px/1.15 var(--hd)}.dtx small{display:block;font-size:14px;line-height:1.25;color:#ffe9f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsc .bm,.dsc .bm *,.dsc .lp,.dsc .pp,.dsc .fl *,.dsc .eq,.dsc .sn{animation-play-state:paused}
+.playing .dsc .bm,.playing .dsc .bm *,.playing .dsc .lp,.playing .dsc .pp,.playing .dsc .fl *,.playing .dsc .eq,.dsc .sn,.decor[data-mood=yes] .pp{animation-play-state:running!important}
+.dsc .bm>*{animation:dbm 1.3s ease-in-out infinite alternate}@keyframes dbm{from{opacity:.1}to{opacity:.5}}
+.dsc .lp{animation:dlp .9s ease-in-out infinite alternate}@keyframes dlp{from{opacity:.55}to{opacity:1}}
+.dsc .pp{animation:dhop .42s ease-in-out infinite alternate}.dsc .pp.b{animation-duration:.55s}@keyframes dhop{to{transform:translateY(-4px)}}.decor[data-mood=yes] .pp{animation-duration:.24s}.decor[data-mood=no] .dsc{filter:saturate(.35) brightness(.75)}
+.dsc .fl *{transform-box:fill-box;transform-origin:50% 100%;animation:dfl .3s ease-in-out infinite alternate}@keyframes dfl{from{transform:scaleY(.8)}to{transform:scaleY(1.12)}}
+.dsc .eq{transform-box:fill-box;transform-origin:50% 100%;animation:deq .35s ease-in-out infinite alternate}@keyframes deq{from{transform:scaleY(.3)}}
+.dsc .sn{animation:dsn 7s linear infinite}@keyframes dsn{from{transform:translateY(-22px)}to{transform:translateY(16px)}}
+.dsc .led{font-family:var(--hd);font-weight:800;fill:#14060f;text-anchor:middle}
+.song .st{font-size:13.5px;margin-top:5px;font-weight:500;color:#ffe2a6}
+.post{text-align:center;border-radius:18px;padding:18px 14px 14px;background:linear-gradient(160deg,var(--va),#1a0a1c 62%,var(--vb));}.post h2{display:block;font:800 clamp(34px,11vw,48px)/1 var(--hd);letter-spacing:-.03em;margin:6px 0}.pw{margin:0;font-size:15px;color:#ffeef8}.ps{margin-top:13px}.ps h4{margin:0 0 3px;font:700 13.5px var(--bd);color:#ffd98a}.ps p{margin:0;font-size:14.5px;line-height:1.4;color:#f6e2ef}.ps .h{font:800 19px/1.2 var(--hd);color:#fff}
+.seen{margin-top:16px;background:rgba(0,0,0,.26);border-radius:16px;padding:12px 14px;font-size:15px}.seen h4{margin:0 0 6px;font:700 16px var(--bd)}.seen p{margin:5px 0;color:var(--muted)}.seen b{color:var(--text)}
+@media (max-height:700px){.decor{height:92px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -140,6 +159,7 @@ body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transfor
 </div>
 <div id="game" class="wrap hidden">
   <div class="gbar"><button class="x" data-a="stop" aria-label="Stoppen">✕</button><div class="turn" id="turn"></div><div class="n" id="num"></div></div>
+  <div class="decor" id="decor"><div class="dsc"></div><div class="dtx"></div></div>
   <div class="scores" id="scores"></div>
   <div class="qc" id="card"></div>
 </div>
@@ -149,6 +169,7 @@ body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transfor
 <script src="/hitster/festivals.js"></script>
 <script src="/hitster/muziek.js"></script>
 <script src="teksten.js"></script>
+<script src="decor.js"></script>
 <script src="spel.js"></script>
 </body>
 </html>
