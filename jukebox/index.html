@@ -93,6 +93,12 @@ h2 small{font:400 13px var(--bd);color:var(--muted)}
 .trk .k{flex:none;background:rgba(0,0,0,.3);border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:44px;text-align:center}
 .trk .k.on{background:var(--gold);color:var(--ink)}
 .cover{width:min(54vw,240px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#0c050e}.cover i{display:block;width:100%;height:100%;background:center/cover;filter:blur(var(--b,28px)) saturate(1.2);transform:scale(1.12)}
+.fcph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}.fcph.k4,.fcph.k6{grid-template-columns:repeat(2,1fr)}
+.fcb{position:relative;padding:0;border:3px solid transparent;border-radius:15px;overflow:hidden;aspect-ratio:1/1.15;background:#0c050e;transition:opacity .35s,transform .15s}.fcph.k6 .fcb{aspect-ratio:1/.94}.fcb:active{transform:scale(.96)}
+.fcb img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;pointer-events:none}.fcb b{position:absolute;left:0;right:0;bottom:0;padding:16px 4px 6px;font-size:14px;line-height:1.15;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.86))}
+.fcb.gone{opacity:.13;filter:grayscale(1)}.fcb.right{border-color:var(--mint)}.fcb.wrong{border-color:#ff7b7b;opacity:.75}
+.fcwas{display:flex;gap:14px;align-items:center;width:100%;text-align:left}.fcwas img{width:118px;height:140px;border-radius:16px;object-fit:cover;object-position:50% 18%;flex:none;background:#0c050e}.fcwas b{font:800 23px/1.1 var(--hd);display:block}.fcwas small{display:block;color:var(--muted);font-size:15px;margin-top:3px}.fcwas .gh{margin-top:9px;padding:9px 13px;font-size:15px}
+.fcrow{display:flex;gap:11px;align-items:center;margin-top:9px}.fcrow img{width:48px;height:56px;border-radius:10px;object-fit:cover;object-position:50% 18%;flex:none}.fcrow div{flex:1;min-width:0}.fcrow b{display:block}.fcrow small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fcrow a{color:inherit}
 .zones{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px;min-height:46vh}
 .zones button{border-radius:20px;color:var(--ink);font:800 21px/1.15 var(--hd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden;padding:8px}.zones span{font-size:40px;line-height:1}
 .zones button:nth-child(odd):last-child{grid-column:1/-1}
@@ -170,6 +176,7 @@ body .jb-toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transfor
 <script src="/hitster/muziek.js"></script>
 <script src="teksten.js"></script>
 <script src="/hitster/zalen.js"></script>
+<script src="/hitster/gezichten.js"></script>
 <script src="decor.js"></script>
 <script src="spel.js"></script>
 </body>

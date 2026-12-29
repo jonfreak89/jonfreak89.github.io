@@ -58,6 +58,10 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 - Kaart **Jukebox** in het menu, adres `jonb.be/jukebox`. Op de tv toont OK een QR-code, net als bij Café.
 - `jukebox/index.html` is het scherm, `jukebox/spel.js` de spellen, `jukebox/teksten.js` de vragen en stellingen.
 - `/hitster/zalen.js` heeft alle tekeningen van de plekken, gedeeld door Draaitafel, Jukebox en de Quiz.
+- `/hitster/gezichten.js` hoort bij **Wie zingt dit?** (tv en Jukebox): 81 personages, 104 liedjes per personage, 19 groepen artiesten die op elkaar lijken, en het opzoeken van de foto's.
+  - Personages: mensen in kostuum van Wikimedia Commons (categorieën staan per personage in `CHAR_RAW`). Artiesten: Commons rond het jaar van het liedje, anders de artiestenfoto van Deezer.
+  - Foto's met kinderen, groepen, beelden, posters enzovoort worden overgeslagen. Een personage zonder foto doet vanzelf niet mee. Maker en licentie staan bij elke foto.
+  - Een liedje erbij: een regel in `CSONG_RAW` (`personage|titel|zanger|jaar`), alleen als dat personage het (bijna) alleen zingt.
 - `jukebox/decor.js` is het decor boven het spel: op een festival het podium van de band (uit `festivals.js`), anders een zaal per pakket (`PACK_VEN`). Bij meerdere pakketten blijft het een café tot het antwoord, want het decor zou het jaar verklappen.
 - Deelt met Draaitafel: `/hitster/songs.js`, `/hitster/festivals.js` en `/hitster/muziek.js` (pakketten, festivals, Deezer).
   Een nieuw nummer, pakket of festival in Draaitafel zit dus vanzelf ook in Jukebox. De naam van een nieuw pakket moet wel in `teksten.js` bij `packs`.

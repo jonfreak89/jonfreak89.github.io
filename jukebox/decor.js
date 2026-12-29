@@ -18,7 +18,7 @@ const venAt = () => cfg.fest && venNow() === 'fest' ? 'op ' + festMeta(cfg.fest)
 /* hoever is het spel? op een festival wordt het zo middag, avond en nacht */
 function gameQ() {
   if (G.over) return 1; const m = (f) => Math.max(0, ...G.P.map(f)); let q = 0;
-  if (G.game === 'mix') q = cfg.len ? (G.n - 1) / Math.max(1, cfg.len * G.P.length - 1) : G.n / 20;
+  if (G.game === 'mix' || G.game === 'face') q = cfg.len ? (G.n - 1) / Math.max(1, cfg.len * G.P.length - 1) : G.n / 20;
   if (G.game === 'tijdlijn') q = (m((p) => p.line.length) - 1) / Math.max(1, cfg.goal - 1);
   if (G.game === 'snd') q = m((p) => p.s) / cfg.win;
   if (G.game === 'bom') q = 1 - G.P.reduce((a, p) => a + Math.max(0, p.lives), 0) / (G.P.length * cfg.lives);
