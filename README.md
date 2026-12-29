@@ -59,7 +59,7 @@ Het profiel staat op de telefoon in `localStorage` (`jonb_profile`) en wordt doo
 - `jukebox/index.html` is het scherm, `jukebox/spel.js` de spellen, `jukebox/teksten.js` de vragen en stellingen.
 - `/hitster/zalen.js` heeft alle tekeningen van de plekken, gedeeld door Draaitafel, Jukebox en de Quiz.
 - `/hitster/gezichten.js` hoort bij **Wie zingt dit?** (tv en Jukebox): 110 personages, hun liedjes, en 23 groepen artiesten die op elkaar lijken.
-- `/hitster/fotos.js` zijn de foto's: 472 van personages en ruim 2600 van artiesten, als bestandsnummers op Wikimedia Commons (pageid, basis 36). Allemaal op een overzicht nagekeken op 29 dec. 2026.
+- `/hitster/fotos.js` zijn de foto's: ruim 460 van personages en ruim 2600 van artiesten, als bestandsnummers op Wikimedia Commons (pageid, basis 36). Allemaal op een overzicht nagekeken op 29 dec. 2026.
   - Personages: mensen in kostuum. Artiesten: de foto die het dichtst bij het jaar van het liedje ligt; zonder gekozen foto de artiestenfoto van Deezer.
   - Adres, maker en licentie worden per ronde in één vraag bij Commons opgehaald. Maker en licentie staan bij elke foto.
   - Een liedje erbij: een regel in `CSONG_RAW` (`personage|titel|zanger|jaar`), alleen als dat personage het (bijna) alleen zingt.
