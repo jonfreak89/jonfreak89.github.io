@@ -193,7 +193,7 @@ const links = (s) => `<div class="links"><button data-a="replay">⏯ Muziek</but
 const loading = (c) => card(`<div class="mid"><span class="wait"></span><p class="how">Nummers opzoeken…</p></div>`, c);
 const noNet = () => card(`<div class="mid"><div class="big">📡</div><p class="q">Geen nummers gevonden</p><p class="how">Kijk je internet na, of kies andere muziek.</p></div><div class="area"><button class="act" data-a="retry">Opnieuw proberen</button></div>`);
 const give = (p, extra) => np() > 1 ? `Geef de gsm aan <b>${pl(p)}</b>.${extra || ''}` : extra || '';
-function addPts(p, n) { p.s = Math.max(0, p.s + n); if (n > 0) FE.ok(''); else FE.bad(''); }
+function addPts(p, n) { p.s = Math.max(0, p.s + n); if (n > 0) { FE.ok(''); if (window.PODIUM) PODIUM.kick(5); } else FE.bad(''); }
 const after = (ms, f) => { const k = G.tok; setTimeout(() => { if (k === G.tok && G.on) f(); }, ms); };
 function every(ms, f) { const k = G.tok, R = G.R, iv = setInterval(() => { if (k !== G.tok || R !== G.R || !G.on || f() === false) clearInterval(iv); }, ms); }
 const plus = (n) => n > 0 ? '+' + n + (n === 1 ? ' punt' : ' punten') : n < 0 ? '−' + -n + ' punt' : 'Geen punten';
@@ -218,8 +218,9 @@ const trk = (s, i, o) => { o = o || {}; return `<div class="trk${cur === s && !a
 function markTrk() { document.querySelectorAll('.trk').forEach((e) => e.classList.toggle('now', G.R && G.R.songs && G.R.songs[+e.dataset.t] === cur && !audio.paused)); }
 ['playing', 'pause'].forEach((e) => audio.addEventListener(e, markTrk));
 
+const wipe = () => { if (window.PODIUM) PODIUM.wipe(); };
 function begin() {
-  save(); toT(); G.on = true; G.tok++; G.game = cfg.game; G.turn = 0; G.n = 0; G.next = null; G.R = null; decSel = 0;
+  wipe();  save(); toT(); G.on = true; G.tok++; G.game = cfg.game; G.turn = 0; G.n = 0; G.next = null; G.R = null; decSel = 0;
   G.P = (team() ? [{ n: 'Samen', av: '🎧' }] : cfg.players).map((p, i) => ({ n: p.n, av: p.av, c: PAL[i % PAL.length], s: 0, line: [], star: 2, lives: cfg.lives, row: 0 }));
   want = { bom: 9, battle: 6, tijdlijn: 4 }[G.game] || 5;
   $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden'); scrollTo(0, 0); history.pushState({ jb: 1 }, ''); awake(); pool(); pump();
@@ -228,7 +229,7 @@ function begin() {
   MAIN[G.game].start();
 }
 const ENTER = () => { if (G.in === G.tok) return; G.in = G.tok; MAIN[G.game].start(); };
-function quit() { pzOn = null; G.on = false; dK = ''; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
+function quit() { wipe(); pzOn = null; G.on = false; dK = ''; G.tok++; hush(); cur = null; shut(); document.querySelectorAll('.count').forEach((e) => e.remove()); $('#game').classList.add('hidden'); $('#setup').classList.remove('hidden'); document.documentElement.style.setProperty('--c', '#ff4fa3'); try { wl && wl.release(); } catch (e) {} poolC = null; drawSetup(); scrollTo(0, 0); }
 const cnt = (n, u) => n + ' ' + (n === 1 ? { punten: 'punt', kaarten: 'kaart', levens: 'leven' }[u] || u : u);
 function podium(val, unit, title) {
   G.over = true; hush(); const L = G.P.slice().sort((a, b) => val(b) - val(a)), top = val(L[0]), win = L.filter((p) => val(p) === top);
