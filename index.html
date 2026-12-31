@@ -166,8 +166,8 @@
   .hint kbd{font:inherit;font-weight:700;color:var(--text);border:1px solid var(--line);border-radius:.4em;padding:.05em .45em;margin:0 .15em}
 
   /* ---------- café: één gsm die rondgaat ---------- */
-  .duo{grid-column:2;display:grid;grid-template-columns:1fr 1fr 1.22fr;gap:.8vw;min-width:0}
-  .card.cafe{display:grid;grid-template-columns:1fr;align-content:center;align-items:center;gap:.6vh .6vw;padding:1.8vh .9vw;border-radius:1.8vw;min-height:15vh;min-width:0;
+  .duo{grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:1.2vw;min-width:0}
+  .card.cafe{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:.8vh .6vw;padding:2vh 1.2vw;border-radius:2.2vw;min-height:15vh;min-width:0;
     background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 38%,#8a2f1c 78%,#2a1208 100%)}
   .card.juke{background:radial-gradient(120% 140% at 15% 20%,#ff8cc4 0%,#e0357f 38%,#5b2391 78%,#1c0f38 100%)}
   .card.cafe:focus{box-shadow:0 0 0 .4vw rgba(255,150,60,.35),0 3vw 8vw -1vw rgba(255,122,61,.7)}
@@ -176,16 +176,13 @@
   .cafe:focus .mug{animation:clink 1.4s ease-in-out infinite}
   @keyframes clink{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(8deg)}}
   .cafe .ct{display:contents}
-  .cafe .title{font-size:clamp(.95rem,1.45vw,1.8rem)}
-  .card.beeld{background:radial-gradient(120% 140% at 15% 20%,#8fc7ff 0%,#3f78e0 38%,#5a35b0 78%,#1a1240 100%)}
-  .card.beeld:focus{box-shadow:0 0 0 .4vw rgba(110,160,255,.4),0 3vw 8vw -1vw rgba(80,120,255,.75)}
+  .cafe .title{font-size:clamp(1.15rem,1.75vw,2.1rem)}
   .card.juke:focus{box-shadow:0 0 0 .4vw rgba(255,79,163,.35),0 3vw 8vw -1vw rgba(224,53,127,.7)}
-  .cafe .desc{grid-column:1/-1;margin:0;font-size:clamp(.72rem,.88vw,1.05rem);line-height:1.2;max-width:none}
+  .cafe .desc{grid-column:1/-1;margin:0;font-size:clamp(.78rem,.95vw,1.1rem);line-height:1.25;max-width:none}
   .cafeov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(13,11,31,.88);backdrop-filter:blur(6px)}
   .cafeov .box{display:flex;align-items:center;gap:4vw;background:radial-gradient(120% 140% at 15% 20%,#ffb84d 0%,#ff7a3d 40%,#8a2f1c 85%);border-radius:3vw;padding:5vh 4vw;max-width:80vw;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
   @keyframes pop{from{transform:scale(.85);opacity:0}}
   .cafeov.jukebox .box{background:radial-gradient(120% 140% at 15% 20%,#ff8cc4 0%,#e0357f 40%,#5b2391 85%)}
-  .cafeov.uitbeelden .box{background:radial-gradient(120% 140% at 15% 20%,#8fc7ff 0%,#3f78e0 40%,#4a2c98 85%)}
   .cafeov h2{margin:0 0 1.5vh;font-size:clamp(2rem,4vw,4.4rem);letter-spacing:-.04em;line-height:1}
   .cafeov p{margin:.8vh 0;font-size:clamp(1rem,1.5vw,1.6rem);max-width:28ch;line-height:1.3}
   .cafeov .qr2{background:#fff8ec;padding:1.4vw;border-radius:1.4vw;width:clamp(160px,22vw,420px);aspect-ratio:1}
@@ -201,8 +198,8 @@
     .card.music{grid-row:auto}
     .join{grid-row:auto}
     .duo{grid-column:auto;grid-template-columns:1fr;gap:inherit;row-gap:2.2vh}
-    .card.cafe{grid-template-columns:auto 1fr;min-height:20vh;padding:3vh 6vw;border-radius:7vw;gap:4vw}
-    .cafe .mug{font-size:11vw}.cafe .title{font-size:12vw}.beeld .title{font-size:11vw}.cafe .desc{font-size:1rem}
+    .card.cafe{min-height:20vh;padding:3vh 6vw;border-radius:7vw;gap:4vw}
+    .cafe .mug{font-size:11vw}.cafe .title{font-size:12vw}.cafe .desc{font-size:1rem}
     .card.small .play{position:static;margin-top:2vh}
     .small .title{font-size:15vw}.small .desc{font-size:1rem;max-width:30ch}
     .card{min-height:38vh;padding:4vh 6vw;border-radius:7vw}
@@ -258,15 +255,11 @@
   <div class="duo" role="group" aria-label="Spelen op één gsm, zonder tv">
     <a class="card cafe" href="/cafe/" data-id="cafe" data-name="Café">
       <span class="mug">🍻</span>
-      <span class="ct"><span class="title">Café</span><span class="desc">Quiz en durfvragen op één gsm.</span></span>
+      <span class="ct"><span class="title">Café</span><span class="desc">Quiz en durf-vragen op één gsm.</span></span>
     </a>
     <a class="card cafe juke" href="/jukebox/" data-id="jukebox" data-name="Jukebox">
       <span class="mug">📻</span>
-      <span class="ct"><span class="title">Jukebox</span><span class="desc">Muziekquiz op één gsm.</span></span>
-    </a>
-    <a class="card cafe beeld" href="/uitbeelden/" data-id="uitbeelden" data-name="Uitbeelden">
-      <span class="mug">🎭</span>
-      <span class="ct"><span class="title">Uitbeelden</span><span class="desc">Met prentjes, voor groot en klein.</span></span>
+      <span class="ct"><span class="title">Jukebox</span><span class="desc">Muziekquiz op één gsm, zonder tv.</span></span>
     </a>
   </div>
 
@@ -426,7 +419,7 @@
       get on() { return on; },
       whenLive(f) { if (live) f(); else onLive.push(f); },
       music(v) { want = v; if (live) seq(v); },
-      scene(id) { if (id === 'cafe' || id === 'uitbeelden') id = 'quiz'; if (id === 'jukebox') id = 'music'; if (PROG[id]) scene = id; },
+      scene(id) { if (id === 'cafe') id = 'quiz'; if (id === 'jukebox') id = 'music'; if (PROG[id]) scene = id; },
       toggle() {
         on = !on;
         try { localStorage.setItem('jonb_sound', on ? '1' : '0'); } catch (e) {}
@@ -445,7 +438,7 @@
         [60, 67, 72, 76].forEach((m, i) => tone(fx, t + 0.05 + i * 0.03, N(m), 0.55, 'triangle', 0.2, { echo: 1 }));
       },
       hello() { if (ok()) [69, 72, 76].forEach((m, i) => pluck(fx, ctx.currentTime + i * 0.06, m + 12, 0.28)); },
-      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, cafe: 81, jukebox: 83, uitbeelden: 86, snd: 84 }[id] || 76, 0.32); },
+      nav(id) { if (ok()) pluck(fx, ctx.currentTime, { music: 76, quiz: 79, escape: 72, cafe: 81, jukebox: 83, snd: 84 }[id] || 76, 0.32); },
       select() {
         if (!ok()) return;
         const t = ctx.currentTime;
@@ -511,7 +504,7 @@
   cards.forEach((c) => {
     c.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
-      // Café, Jukebox en Uitbeelden speel je op één gsm. Met de afstandsbediening (OK) toont de tv een QR-code; met muis of vinger ga je er meteen heen.
+      // Café en Jukebox speel je op één gsm. Met de afstandsbediening (OK) toont de tv een QR-code; met muis of vinger ga je er meteen heen.
       if (ONE[c.dataset.id] && e.detail === 0 && innerWidth > innerHeight) { cafeOv(c.dataset.id); return; }
       go(c);
     });
@@ -521,7 +514,7 @@
   });
   sndBtn.addEventListener('focus', () => SND.nav('snd'));
 
-  const ONE = { cafe: '🍻 Café', jukebox: '📻 Jukebox', uitbeelden: '🎭 Uitbeelden' };
+  const ONE = { cafe: '🍻 Café', jukebox: '📻 Jukebox' };
   let ov = null, ovId = 'cafe';
   const ovCard = () => cards.find((x) => x.dataset.id === ovId);
   function cafeOv(id) {
@@ -558,9 +551,9 @@
       if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); last.focus(); }
       return;                                                   // OK op de knop zet het geluid aan of uit
     }
-    // Music staat links over de hele hoogte, rechts ernaast staan Quiz, Escape en Café + Jukebox + Uitbeelden onder elkaar; ▲ gaat naar de geluidsknop
+    // Music staat links over de hele hoogte, rechts ernaast staan Quiz, Escape en Café + Jukebox onder elkaar; ▲ gaat naar de geluidsknop
     const id = i < 0 ? '' : cards[i].dataset.id;
-    const to = { ArrowRight: { music: lastSmall, cafe: 'jukebox', jukebox: 'uitbeelden' }, ArrowLeft: { quiz: 'music', escape: 'music', cafe: 'music', jukebox: 'cafe', uitbeelden: 'jukebox' }, ArrowDown: { quiz: 'escape', escape: 'cafe', music: 'quiz' }, ArrowUp: { cafe: 'escape', jukebox: 'escape', uitbeelden: 'escape', escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
+    const to = { ArrowRight: { music: lastSmall, cafe: 'jukebox' }, ArrowLeft: { quiz: 'music', escape: 'music', cafe: 'music', jukebox: 'cafe' }, ArrowDown: { quiz: 'escape', escape: 'cafe', music: 'quiz' }, ArrowUp: { cafe: 'escape', jukebox: 'escape', escape: 'quiz', quiz: 'snd', music: 'snd' } }[e.key];
     if (to) {
       e.preventDefault();
       if (i >= 0 && to[id] === 'snd') { sndBtn.focus(); return; }
